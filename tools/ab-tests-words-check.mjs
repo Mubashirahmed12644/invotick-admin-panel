@@ -51,7 +51,18 @@ import {
   statusText,
   summary,
   weakReason,
+  TEST_WORDS,
+  ALL_BUILDS,
+  buildChipLabel,
+  buildChoices,
+  buildName,
+  buildOption,
+  buildStripLine,
+  parseBuilds,
+  scopeLine,
+  startedOnLine,
 } from '../features/ab-tests/words.ts';
+import { rangeQuery } from '../features/ab-tests/query.ts';
 
 let failures = 0;
 const ok = (name) => console.log(`  ok   ${name}`);
@@ -75,7 +86,7 @@ const arm = (role, key, assigned, share, extra = {}) => ({
 const base = (over) => ({
   status: 'RUNNING', intendedOff: false, touchesAds: false, newInstallsOnly: true, metricsBuilt: true,
   startedAt: '2026-09-30T00:00:00Z', lastAssignmentAt: '2026-10-15T14:00:00Z', leak: null, unknownArm: 0,
-  notNewInstall: 0, breakdown: null, released: 0, ourOwnSetAside: 0,
+  notNewInstall: 0, breakdown: null, released: 0, ourOwnSetAside: 0, firstBuild: null, lastBuild: null, phonesAllBuilds: 0,
   percent: { means: 'ARM_B', remoteKey: 'k', remoteState: 'absent', remoteValue: null, appDefaultSeen: [], sources: null, sourceRows: null },
   ...over,
 });
@@ -250,6 +261,44 @@ eq('no bare "z" column outside the workings', />\s*z\s*</.test(page + vis), fals
 console.log('no jargon outside the workings');
 const visible = [HOW_COUNTED.join(' '), ...[tour, fr, translated, splash].flatMap((t) => [badgeText(t), answerLine(t), questionLine(t), moreLine(t), recLine(t) ?? '', statusText(t), jawab(t, '24h'), jawab(t, '7d'), testWords(t.id).ask, badgeWord(t), moreShort(t)])].join(' ');
 eq('no G1 / G2 / G3 / p-value / KPI in a visible sentence', /\bG[123]\b|p-value|KPI|\bz\b/.test(visible), false);
+
+console.log('the build chooser: words, request and sample honesty');
+eq('no build chosen is every build, and the request is the one made before the chooser', [parseBuilds(''), parseBuilds(null), rangeQuery('Android', 'since', new Date(0), [])], [[], [], '?platform=Android']);
+eq('one build and three builds go in the request, sorted', [rangeQuery('Android', 'since', new Date(0), [120]), rangeQuery('Android', 7, new Date(0), [118, 119, 120])],
+  ['?platform=Android&versions=120', '?platform=Android&from=1969-12-25T00%3A00%3A00.000Z&versions=118%2C119%2C120']);
+eq('a bad value, or more than five, in the link is ignored, not sent', [parseBuilds('abc'), parseBuilds('120,'), parseBuilds('-1'), parseBuilds('120,119,120'), parseBuilds('9,8,7,6,5,4,3')], [[], [], [], [119, 120], []]);
+eq('the chip says what is chosen', [buildChipLabel([]), buildChipLabel([120]), buildChipLabel([118, 120])], ['Sab builds', 'Build 120', '2 builds']);
+eq('an option is a build and its phones', buildOption({ versionCode: 120, phones: 1532 }), 'Build 120 · 1,532 phone');
+eq('a chosen build the range does not hold is still offered, with 0 phones', buildChoices([{ versionCode: 120, phones: 9 }, { versionCode: 118, phones: 4 }], [117]).map((b) => [b.versionCode, b.phones]), [[120, 9], [118, 4], [117, 0]]);
+eq('"Build X se shuru" from the first build', [startedOnLine({ firstBuild: 118, lastBuild: 118 }), startedOnLine({ firstBuild: 118, lastBuild: 120 }), startedOnLine({ firstBuild: null, lastBuild: null }), startedOnLine({})],
+  ['Build 118 se shuru', 'Build 118 se shuru · ab Build 120 tak', null, null]);
+const thinTour = base({ id: 'tour', arms: [arm('A', 'on', 40, 0.5), arm('B', 'off', 40, 0.5)], phonesAllBuilds: 3900,
+  metrics: [metric('g1', '24h', true, prop(40, 30), prop(40, 4), 65, 48, 76, 6.1, 0.001, false)],
+  verdict: { state: 'NOT_ENOUGH_DATA', direction: null, basis: 'g1_24h_not_valid', moreDays: null, moreDaysReason: 'diff_too_small', neededPerArm: 12, daysBasis: 'g1_24h', perDayA: 2, perDayB: 2 } });
+eq('no scope line with no build chosen', scopeLine(thinTour, []), null);
+eq('a small build says whose phones, how many of all, and that it is DATA KAM', scopeLine(thinTour, [120]),
+  'Sirf Build 120: 80 phone (sab builds ke 3,900 mein se). Har number aur faisla sirf inhi phones ka hai. Phone kam hain, is liye pakka jawab nahi: DATA KAM.');
+eq('the card never says a verdict for a sample too small', [badgeWord(thinTour), jawab(thinTour, '24h')], ['DATA KAM', 'Abhi pata nahi. Data kam.']);
+const emptyForBuild = base({ id: 'tour', arms: [arm('A', 'on', 0, null), arm('B', 'off', 0, null)], phonesAllBuilds: 3900, metrics: [], verdict: thinTour.verdict });
+eq('a build with no phone of the test says so', /ek bhi phone nahi/.test(scopeLine(emptyForBuild, [117]) ?? ''), true);
+eq('the strip names the build, DATA KAM and the way back', buildStripLine([120]),
+  'Sirf Build 120 ke phones. Har card ka har number sirf inhi ka hai; phone kam hon to DATA KAM dikhega, koi faisla nahi. Sab phones ke liye "Sab builds" chunein.');
+eq('no strip with no build chosen', [buildStripLine([]), ALL_BUILDS, buildName(7)], [null, '', 'Build 7']);
+eq('the chooser has its own URL name, not a shared one', [/"abbuild"/.test(page), /useStickyState\("ab-tests", "(ver|mode|build)"/.test(page)], [true, false]);
+eq('the chooser is not remembered between visits', /remember: false/.test(page), true);
+
+console.log('every test: the words are its own, none borrowed from another test');
+const IDS = ['tour', 'ui_fr', 'ui_translated', 'splash_wait', 'first_forms', 'first_post', 'first_gate', 'nudges', 'signup_invite', 'ledger_design'];
+eq('words exist for all ten tests, and for no other', Object.keys(TEST_WORDS), IDS);
+const vocab = { ui_translated: 'apni zubaan', ui_fr: 'french', splash_wait: 'second', first_gate: 'dialog', signup_invite: 'dawat', nudges: 'nudges', ledger_design: 'khata', first_post: 'preview', first_forms: 'raaste' };
+for (const id of IDS) {
+  const x = testWords(id);
+  eq(`${id}: name, question, both arms`, [x.name, x.ask, x.question, x.a.long.startsWith('A · '), x.b.long.startsWith('B · '), x.a.short !== x.b.short, x.a.who !== x.b.who].every(Boolean), true);
+  const text = [x.name, x.ask, x.question, x.a.long, x.a.short, x.a.who, x.b.long, x.b.short, x.b.who].join(' ').toLowerCase();
+  const borrowed = Object.entries(vocab).filter(([other, word]) => other !== id && text.includes(word)).map(([other, word]) => `${other}:${word}`);
+  eq(`${id}: no word that belongs to another test`, borrowed, []);
+}
+eq('the first-invoice flow is "naya raasta" against "aaj ke sheets", never a language', [testWords('first_forms').a.short, testWords('first_forms').b.short], ['Naya raasta', 'Aaj ka']);
 
 if (failures) {
   console.log(`\n${failures} failed`);

@@ -99,6 +99,17 @@ export interface AbTest {
   breakdown: LangRow[] | null;
   released: number;
   ourOwnSetAside: number;
+  /** The lowest and the highest build that dealt a phone into this test in the range (over every build, not only the chosen ones). */
+  firstBuild: number | null;
+  lastBuild: number | null;
+  /** Phones of this test over every build; the arms count fewer when a build is chosen. */
+  phonesAllBuilds: number;
+}
+
+/** A build (`versionCode`) the range holds, with the phones dealt into some test on it. */
+export interface BuildSeen {
+  versionCode: number;
+  phones: number;
 }
 
 export interface AbTestsResponse {
@@ -123,6 +134,10 @@ export interface AbTestsResponse {
   notTests: string[];
   truncated: boolean;
   stale: boolean;
+  /** The builds every number is limited to; empty is every build. */
+  versions: number[];
+  /** Every build of the range, newest first, whichever are chosen. */
+  builds: BuildSeen[];
 }
 
 /** Why there is no answer to show yet (the backend's 503 body). */

@@ -5,7 +5,7 @@
  *
  * Pure: no imports at run time, so `tools/ab-tests-words-check.mjs` runs it under plain Node.
  */
-import type { AbTest, AbTestsResponse, Arm, Leak, Metric, Percent, Prop, Unavailable } from "./types";
+import type { AbTest, AbTestsResponse, Arm, BuildSeen, Leak, Metric, Percent, Prop, Unavailable } from "./types";
 
 // ── the tests, in words ──
 
@@ -490,6 +490,7 @@ export const HOW_COUNTED: string[] = [
   "Sirf naye install hue phones gine jate hain; purane phones jo update hue, nahi (sirf splash intezar wala test is se alag hai: wo dobara khulne wale phones par hai).",
   "Sirf release builds; debug aur test builds nahi.",
   "Hamare apne test phones aur accounts nikaal diye gaye hain.",
+  "Build chunne par sirf wahi phones gine jate hain jinhein test mein us build par daala gaya (phone ek test mein ek dafa, pehli dafa jis build par). Build chhota ho to phone kam hote hain aur card DATA KAM dikhata hai; sab builds ka hisaab alag rehta hai.",
   "Har phone tab gina jata hai jab us ka poora waqt (24 ghante ya 7 din) guzar chuka ho; adhoora waqt gina nahi jata.",
   "ASLI invoice = jis invoice ko share kiya gaya ya jis par payment darj hui. Ye mukhya paimaana hai: PAKKA ya RUJHAN ka faisla isi se hota hai.",
   "Invoice save hua kamzor paimaana hai: save ho jana ye nahi batata ke data asli tha, kuch bhi likh kar save ho sakta hai.",
@@ -695,4 +696,78 @@ export function pairTip(t: AbTest, m: Metric): string {
 export function chance(p: number | null | undefined): string {
   if (p == null) return "—";
   return p < 0.001 ? "<0.1%" : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
+}
+
+
+// ── the build chooser ──
+// A build is the app's versionCode, written as the backend sends it. The chooser narrows every number on the page to the phones
+// dealt on the chosen build, so each sentence below says what the narrowing did and never states more than the sample supports:
+// the verdict itself is still the backend's, and a small sample is still DATA KAM there.
+
+/** The one build chooser value that means "no choice": every build. */
+export const ALL_BUILDS = "";
+
+/** `Build 120`. */
+export const buildName = (versionCode: number): string => `Build ${versionCode}`;
+
+/** The chosen builds as the URL and the request carry them: `120` or `118,119`, sorted; repeats dropped; garbage or more than five is ignored (every build). */
+export function parseBuilds(raw: string | null | undefined): number[] {
+  if (!raw) return [];
+  const vs = raw.split(",").map((x) => x.trim());
+  if (vs.some((x) => !/^\d{1,9}$/.test(x))) return [];
+  const picked = [...new Set(vs.map(Number))].sort((a, b) => a - b);
+  // Six or more is what the server refuses (400): ignored here, so the page never sends it.
+  return picked.length > 5 ? [] : picked;
+}
+
+/** The label on the chooser chip. */
+export const buildChipLabel = (versions: readonly number[]): string =>
+  versions.length === 0 ? "Sab builds" : versions.length === 1 ? buildName(versions[0]) : `${versions.length} builds`;
+
+/** One option of the chooser: the build and how many phones were dealt on it in the range. */
+export const buildOption = (b: BuildSeen): string => `${buildName(b.versionCode)} · ${fmt(b.phones)} phone`;
+
+/**
+ * The builds the chooser offers: every build the answer lists, plus a chosen build the range does not hold (a link kept from another
+ * range), shown with 0 phones rather than silently dropped.
+ */
+export function buildChoices(builds: readonly BuildSeen[], chosen: readonly number[]): BuildSeen[] {
+  const have = new Set(builds.map((b) => b.versionCode));
+  const extra = chosen.filter((v) => !have.has(v)).map((versionCode) => ({ versionCode, phones: 0 }));
+  return [...builds, ...extra].sort((a, b) => b.versionCode - a.versionCode);
+}
+
+/** The card's small line: the build the test started on, and the newest build that has dealt into it. Null when no phone was dealt. */
+export function startedOnLine(t: Pick<AbTest, "firstBuild" | "lastBuild">): string | null {
+  const first = t.firstBuild ?? null;
+  const last = t.lastBuild ?? null;
+  if (first == null) return null;
+  return last != null && last !== first ? `${buildName(first)} se shuru · ab ${buildName(last)} tak` : `${buildName(first)} se shuru`;
+}
+
+/** Phones of a test in the arms the numbers are made from (every phone dealt on the chosen builds, before any new-install rule). */
+export const phonesInView = (t: Pick<AbTest, "arms">): number => t.arms.reduce((s, a) => s + a.assigned, 0);
+
+/**
+ * With a build chosen, a card says whose phones its numbers are: how many of the test's phones are on that build, and that a small
+ * number means DATA KAM, not a verdict. Null with no choice.
+ */
+export function scopeLine(t: AbTest, versions: readonly number[]): string | null {
+  if (!versions.length) return null;
+  const which = versions.length === 1 ? buildName(versions[0]) : `${versions.map(buildName).join(", ")}`;
+  const n = phonesInView(t);
+  const all = t.phonesAllBuilds ?? 0;
+  if (n === 0) return `${which}: is test mein is build ka ek bhi phone nahi (sab builds ke ${fmt(all)} phone). Is liye yahan koi number nahi.`;
+  const share = all > 0 ? ` (sab builds ke ${fmt(all)} mein se)` : "";
+  const thin = t.verdict.state === "NOT_ENOUGH_DATA" && t.metricsBuilt
+    ? " Phone kam hain, is liye pakka jawab nahi: DATA KAM."
+    : "";
+  return `Sirf ${which}: ${fmt(n)} phone${share}. Har number aur faisla sirf inhi phones ka hai.${thin}`;
+}
+
+/** The page's strip while a build is chosen. Null with no choice. */
+export function buildStripLine(versions: readonly number[]): string | null {
+  if (!versions.length) return null;
+  const which = versions.length === 1 ? buildName(versions[0]) : versions.map(buildName).join(", ");
+  return `Sirf ${which} ke phones. Har card ka har number sirf inhi ka hai; phone kam hon to DATA KAM dikhega, koi faisla nahi. Sab phones ke liye "Sab builds" chunein.`;
 }

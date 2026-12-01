@@ -32,7 +32,9 @@ import {
   rateWidth,
   recLine,
   ringInfo,
+  scopeLine,
   setAsideLine,
+  startedOnLine,
   stateChip,
   testWords,
   winLabel,
@@ -47,12 +49,12 @@ const tip = (text: string) => ({ "data-tip": text, tabIndex: 0, role: "img" as c
 const toneIcon = (t: Tone): IconName => (t === "good" ? "check" : t === "bad" ? "x" : "wave");
 
 /** One test's card. `win` is the chip: it picks which reading every number comes from. */
-export default function Card({ t, win }: { t: AbTest; win: Win }) {
+export default function Card({ t, win, versions = [] }: { t: AbTest; win: Win; versions?: readonly number[] }) {
   const w = testWords(t.id);
   const idle = t.status === "NOT_STARTED" || !t.metricsBuilt;
   return (
     <article className={cx("card", idle && "idle")} aria-label={w.name}>
-      <Head t={t} win={win} />
+      <Head t={t} win={win} versions={versions} />
       <Strips t={t} />
       {idle ? (
         <div className={cx("cbody")}>
@@ -85,13 +87,15 @@ export default function Card({ t, win }: { t: AbTest; win: Win }) {
 
 // ── head: name, state, badge, the one-line question and answer ──
 
-function Head({ t, win }: { t: AbTest; win: Win }) {
+function Head({ t, win, versions }: { t: AbTest; win: Win; versions: readonly number[] }) {
   const w = testWords(t.id);
   const st = stateChip(t);
   const state = t.verdict.state;
   const badge = state === "PROVEN" ? "bGood" : state === "LEANING" ? "bWarn" : "bNeu";
   const icon: IconName = state === "PROVEN" ? "check" : state === "LEANING" ? "trend" : "clock";
   const checks = pakkaChecks(t);
+  const started = startedOnLine(t);
+  const scope = scopeLine(t, versions);
   return (
     <>
       <div className={cx("chead")}>
@@ -102,6 +106,7 @@ function Head({ t, win }: { t: AbTest; win: Win }) {
             {st.text}
             {st.off ? <span className={cx("split")}> · band hona tha</span> : st.split ? <span className={cx("split")}> · {st.split}</span> : null}
           </span>
+          {started && <span className={cx("buildline")}>{started}</span>}
         </div>
         <span className={cx("badge", badge, state === "LEANING" && "hit")} {...(state === "LEANING" ? tip("RUJHAN (sabit nahi): ek taraf aage hai magar ittefaq bhi ho sakta hai") : {})}>
           <Icon name={icon} />
@@ -129,6 +134,7 @@ function Head({ t, win }: { t: AbTest; win: Win }) {
           <span className={cx("ans")}>{jawab(t, win)}</span>
         </p>
       </div>
+      {scope && <p className={cx("scope")}>{scope}</p>}
     </>
   );
 }

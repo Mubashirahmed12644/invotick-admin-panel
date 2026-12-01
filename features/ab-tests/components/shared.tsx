@@ -50,6 +50,12 @@ const PATHS = {
       <path d="M4 10h16M9 3.5v4M15 3.5v4" />
     </>
   ),
+  tag: (
+    <>
+      <path d="M4 4h8l8 8-8 8-8-8z" />
+      <path d="M8.5 8.5v.1" />
+    </>
+  ),
   left: <path d="M15 6l-6 6 6 6" />,
   right: <path d="M9 6l6 6-6 6" />,
 } as const;

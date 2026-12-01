@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Navbar from "@/components/Navbar";
@@ -8,9 +8,27 @@ import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
 import { getErrorMessage, isUnauthorizedError } from "@/lib/api";
 import { clearAccessToken } from "@/lib/auth";
+import { stickyString, useStickyState } from "@/lib/stickyFilters";
 import { abTestsApi, unavailableReason } from "../api";
-import type { AbTestsResponse, Unavailable, WindowChoice } from "../types";
-import { HOW_COUNTED, WIN_CHIPS, age, day, dayTime, fmt, remoteUnknownLine, tileCounts, unavailableText, type Win } from "../words";
+import type { AbTestsResponse, BuildSeen, Unavailable, WindowChoice } from "../types";
+import {
+  ALL_BUILDS,
+  HOW_COUNTED,
+  WIN_CHIPS,
+  age,
+  buildChipLabel,
+  buildChoices,
+  buildOption,
+  buildStripLine,
+  day,
+  dayTime,
+  fmt,
+  parseBuilds,
+  remoteUnknownLine,
+  tileCounts,
+  unavailableText,
+  type Win,
+} from "../words";
 import Card from "./Visuals";
 import TipLayer from "./Tip";
 import { Icon, cx, type IconName } from "./shared";
@@ -40,9 +58,16 @@ export default function AbTestsPage() {
   const platform = "Android";
   const [range, setRange] = useState<WindowChoice>("since");
   const [win, setWin] = useState<Win>("24h");
+  // The build chooser has its own URL name (`abbuild`): two components writing one sticky name overwrite each other (decision 0141).
+  // Not remembered between visits: a build left chosen would quietly narrow the next visit, and "Sab builds" is the honest default.
+  const [buildRaw, setBuildRaw] = useStickyState("ab-tests", "abbuild", ALL_BUILDS, stickyString, { remember: false });
+  const versions = useMemo(() => parseBuilds(buildRaw), [buildRaw]);
+  const versionsKey = versions.join(",");
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
-  const rk = `${platform}|${range}`;
+  // The builds the range holds come with every answer; kept so the chooser does not empty while the next answer is computed.
+  const [knownBuilds, setKnownBuilds] = useState<BuildSeen[]>([]);
+  const rk = `${platform}|${range}|${versionsKey}`;
   const rootRef = useRef<HTMLDivElement>(null);
 
   const onFail = useCallback(
@@ -60,8 +85,12 @@ export default function AbTestsPage() {
   useEffect(() => {
     let cancelled = false;
     abTestsApi
-      .get(platform, range)
-      .then((data) => !cancelled && setLoad({ rk, kind: "ok", data }))
+      .get(platform, range, versionsKey ? versionsKey.split(",").map(Number) : [])
+      .then((data) => {
+        if (cancelled) return;
+        setKnownBuilds(data.builds ?? []);
+        setLoad({ rk, kind: "ok", data });
+      })
       .catch((e) => {
         if (cancelled || onFail(e)) return;
         const reason = unavailableReason(e);
@@ -72,7 +101,7 @@ export default function AbTestsPage() {
     return () => {
       cancelled = true;
     };
-  }, [rk, range, attempt, onFail]);
+  }, [rk, range, versionsKey, attempt, onFail]);
 
   const current = load?.rk === rk ? load : null;
   const computing = current?.kind === "unavailable" && current.reason === "computing" && attempt < AUTO_RETRIES;
@@ -92,7 +121,14 @@ export default function AbTestsPage() {
     setAttempt(0);
   };
 
+  const pickBuild = (raw: string) => {
+    setBuildRaw(raw);
+    setAttempt(0);
+  };
+
   const data = current?.kind === "ok" ? current.data : null;
+  const choices = buildChoices(data?.builds ?? knownBuilds, versions);
+  const buildStrip = buildStripLine(versions);
 
   return (
     <main className="app-shell">
@@ -122,6 +158,29 @@ export default function AbTestsPage() {
                     {label}
                   </button>
                 ))}
+              </div>
+              <div className={cx("fgrp")}>
+                <label
+                  className={cx("chip", "buildchip", versions.length > 0 && "on")}
+                  title="Kis build (versionCode) ke phones: Sab builds ya sirf ek build"
+                >
+                  <Icon name="tag" />
+                  {buildChipLabel(versions)}
+                  <select
+                    className={cx("rangesel")}
+                    aria-label="Kis build ke phones"
+                    value={versions.length === 1 ? String(versions[0]) : versions.length === 0 ? ALL_BUILDS : versionsKey}
+                    onChange={(e) => pickBuild(e.target.value)}
+                  >
+                    <option value={ALL_BUILDS}>Sab builds</option>
+                    {versions.length > 1 && <option value={versionsKey}>{buildChipLabel(versions)}</option>}
+                    {choices.map((b) => (
+                      <option key={b.versionCode} value={String(b.versionCode)}>
+                        {buildOption(b)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
               <div className={cx("fgrp")}>
                 <label className={cx("chip", "rangechip")} title="Phone jo is dauran test mein aaye">
@@ -164,7 +223,16 @@ export default function AbTestsPage() {
                 {current.reason === "computing" && <Skeleton />}
               </>
             )}
-            {data && <Answer data={data} win={win} onRetry={retry} />}
+            {buildStrip && (
+              <div className={cx("banner")} role="status">
+                <Icon name="tag" />
+                <span>{buildStrip}</span>
+                <button type="button" className={cx("btn")} onClick={() => pickBuild(ALL_BUILDS)}>
+                  Sab builds
+                </button>
+              </div>
+            )}
+            {data && <Answer data={data} win={win} versions={versions} onRetry={retry} />}
 
             <details className={cx("calc", "howbox")}>
               <summary>
@@ -201,7 +269,7 @@ function Meta({ data }: { data: AbTestsResponse | null }) {
   );
 }
 
-function Answer({ data, win, onRetry }: { data: AbTestsResponse; win: Win; onRetry: () => void }) {
+function Answer({ data, win, versions, onRetry }: { data: AbTestsResponse; win: Win; versions: readonly number[]; onRetry: () => void }) {
   if (data.truncated) {
     return (
       <div className={cx("banner")} role="alert">
@@ -244,7 +312,7 @@ function Answer({ data, win, onRetry }: { data: AbTestsResponse; win: Win; onRet
       </div>
       <div className={cx("cards")}>
         {data.tests.map((t) => (
-          <Card key={t.id} t={t} win={win} />
+          <Card key={t.id} t={t} win={win} versions={versions} />
         ))}
       </div>
       <p className={cx("foot")}>
