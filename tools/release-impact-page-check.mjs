@@ -54,6 +54,25 @@ try {
 
   await page.goto(`${PANEL}/release-impact`, { waitUntil: 'networkidle0' });
   await page.waitForFunction(() => document.body.innerText.includes('Releases ki timeline') || document.body.innerText.includes('HISAAB NAHI'), { timeout: 90000 });
+  // The glance layer, read while every fold is still closed: a verdict chip, big numbers with n, one fold, and not a wall of text.
+  const glance = await page.evaluate(() =>
+    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms'].map((id) => {
+      const sec = document.getElementById(id)?.closest('section');
+      return { id, text: sec ? sec.innerText : null, fold: sec ? [...sec.querySelectorAll('details')].some((d) => d.textContent.includes('Ye numbers kaise gine gaye')) : false };
+    }),
+  );
+  for (const g of glance) {
+    ok(`${g.id}: section present`, g.text != null);
+    if (g.text == null) continue;
+    ok(`${g.id}: a verdict chip in plain Urdu`, /RAKHEIN|SUDHAAREIN|WAPAS LEIN|INTEZAR|ABHI NAHI|ABHI SHURU NAHI/.test(g.text));
+    ok(`${g.id}: the "Ye numbers kaise gine gaye" fold exists`, g.fold);
+    const words = g.text.split(/\s+/).filter(Boolean).length;
+    ok(`${g.id}: the closed section reads at a glance`, words <= 450, `(${words} words)`);
+    if (!/ABHI SHURU NAHI/.test(g.text)) ok(`${g.id}: big numbers carry their n`, /\bn \d/.test(g.text));
+  }
+  // Since 2026-12-01 each section shows a verdict chip and big numbers; the sentences and tables sit in its "Ye numbers kaise gine gaye" fold.
+  // Open every fold first: the page must still print everything the endpoint answered.
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
   const text = await page.evaluate(() => document.body.innerText);
 
   const res = await fetch(`${API}/v1/webpanel/release-impact?platform=Android`, { headers: { Authorization: `Bearer ${token}` } });

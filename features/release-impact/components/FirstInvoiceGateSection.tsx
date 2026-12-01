@@ -17,6 +17,7 @@ import {
   gateResult,
   gateRowWords,
   pct,
+  sectionChip,
   sg,
   unavailableText,
   usdSigned,
@@ -24,6 +25,7 @@ import {
 } from "../words";
 import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
+import { ArmKey, Fold, KpiTile, SectionTop, StatePill, Tile, TileGrid, VerdictChip } from "./Visual";
 
 type Load = { rk: string; kind: "ok"; data: FirstGateResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
@@ -66,72 +68,43 @@ export default function FirstInvoiceGateSection({ range, onFail }: { range: Rang
 
   const data = current?.kind === "ok" ? current.data : null;
   const badge = SECOND_INVOICE_BADGE[data?.verdict.badge ?? "not_started"];
-  const rec = data && data.state === "running" ? gateRecommendationWords(data) : null;
+  const running = data && data.state === "running" ? data : null;
+  const rec = running ? gateRecommendationWords(running) : null;
+  const chip = data ? sectionChip(data.state, data.recommendation, data.verdict.breached.length > 0) : null;
+  const kpi = (id: string) => running?.kpis.find((k) => k.id === id);
 
   return (
     <section className={cx("card", "sec", data?.verdict.badge === "worse" && "broken")} aria-labelledby="ri-gate">
       <div className={cx("secHead")}>
-        <div className={cx("secTop")}>
-          <div>
-            <h2 id="ri-gate">Pehli invoice ka gate: ad save ke baad dashboard par</h2>
-            <div className={cx("facts")}>
+        <SectionTop
+          id="ri-gate"
+          title="Pehli invoice ka gate: ad save ke baad dashboard par"
+          facts={
+            <>
               <span>
                 <Icon name="phone" />
-                Android aur iOS alag kabhi nahi milte; ye Android hai
+                Android
               </span>
               <span>
                 <Icon name="cal" />
                 <b>1.5.5</b> (taiyari, ship nahi hui)
               </span>
               {data && <span>{`${day(data.range.from)} – ${day(data.range.to)}`}</span>}
-              <span>
-                Badlav: <b>naye user ki pehli invoice foran save; wahi ad-ya-premium dialog ek baar dashboard par (20 % phones). Ad hat-ta nahi, jagah badalti hai</b>
-              </span>
-            </div>
-          </div>
-          <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
-            <span className={cx("badge", badge.cls)}>
-              <Icon name={badge.icon === "eq" ? "info" : badge.icon} />
-              <span>
-                {badge.word}
-                <small>{data ? (data.state === "not_started" ? "is waqt mein koi guroh nahi" : `${badge.small} · sirf G1 par`) : "hisaab ho raha hai"}</small>
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className={cx("kinds")}>
-          <span className={cx("kind", "rand")}>
-            <Icon name="users" />
-            Random: phone ka bucket (first_invoice_gate_move_percent, code mein 0: key lagne tak band)
-          </span>
-        </div>
-        <div className={cx("exp")}>
-          <p>
-            <span className={cx("k")}>Umeed</span>
-            <span>
-              Declared (0233): move guroh mein pehli baar khulne ke 24 ghante mein ASLI invoice (share ya payment) zyada. Plan: invoice bani 18 % se +4 pt. Qeemat (ad ki
-              kamai, premium) saath saath, faisla aap ka.
-            </span>
-          </p>
-          <p>
-            <span className={cx("k")}>Nateeja</span>
-            <span>{data ? gateResult(data) : "—"}</span>
-          </p>
-        </div>
-        {data && data.state === "running" && (
-          <div className={cx("small")} style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
-            <span>{`Guroh: ${fmt(data.population.move)} move · ${fmt(data.population.show)} show · naye phone ${fmt(data.population.newPhones)}`}</span>
-            <span>
-              {data.plan.weeksMore == null
-                ? "Kitne hafte: abhi andaza nahi"
-                : data.plan.weeksMore === 0
-                  ? "Planned ginti poori"
-                  : `${weeksText(data.plan.weeksMore, "+4 pt pakka dekhne")} (${fmt(data.plan.neededMove)} move phones)`}
-            </span>
-            <span>{`Guroh nahi mila: ${fmt(data.population.unassigned)} · hamare apne nikale: ${fmt(data.population.ours)} · 1.5.4 ya purane: ${fmt(data.population.olderBuild)} · 24 ghante baqi: ${fmt(data.population.pending24)}`}</span>
-          </div>
-        )}
-        {data && data.state === "running" && <DataErrors data={data} />}
+            </>
+          }
+          kind={{ label: "Random guroh", tone: "rand", hint: "Random: phone ka bucket (first_invoice_gate_move_percent, code mein 0: key lagne tak band)" }}
+          chips={
+            chip ? (
+              <>
+                <VerdictChip chip={chip} />
+                {running && <StatePill cls={badge.cls} word={badge.word} />}
+              </>
+            ) : (
+              <span className={cx("st", "thin")}>hisaab ho raha hai</span>
+            )
+          }
+        />
+        {running && <DataErrors data={running} />}
         {data?.verdict.breached.map((id) => {
           const k = data.kpis.find((x) => x.id === id);
           return (
@@ -145,9 +118,9 @@ export default function FirstInvoiceGateSection({ range, onFail }: { range: Rang
             </div>
           );
         })}
-        {rec && (
+        {rec && rec.tone !== "neu" && (
           <div className={cx("strip", rec.tone)}>
-            <Icon name={rec.tone === "bad" ? "x" : rec.tone === "warn" ? "warn" : "info"} />
+            <Icon name={rec.tone === "bad" ? "x" : "warn"} />
             <span>
               <b className={cx("t")}>{rec.title}</b>
               {rec.body}
@@ -194,16 +167,62 @@ export default function FirstInvoiceGateSection({ range, onFail }: { range: Rang
             )}
           </div>
         )}
-        {data && data.state === "running" && <Running data={data} />}
-        <div className={cx("foot")}>
-          <b>Switch:</b> <code>first_invoice_gate_move_percent</code> (0 = sab phone par dialog save se pehle, aaj jaisa; test 20). Ad unit, premium ka darwaza aur
-          baqi har ad wahi.
-          <ul>
-            <li>Ad ki kamai ka girna khud ba khud &quot;BURA&quot; nahi: wo qeemat hai, sawal aap se. Ye panel kabhi gate, ad ya paywall hataane ka mashwara nahi deta.</li>
-            <li>&quot;Ad dekhein&quot; dabana ad dikhne ka saboot nahi (no-fill bhi flow khatam karta hai); asli kamai ad_impression_value se.</li>
-            <li>Play ke crash, ANR aur uninstall: source baqi; uninstall ki jagah andaza.</li>
-          </ul>
-        </div>
+        {running && <Glance data={running} kpi={kpi} />}
+        <Fold hint="declared umeed, nateeja, qeemat ka jadwal, har KPI, ginti, switch">
+          <div className={cx("facts")}>
+            <span>Android aur iOS alag kabhi nahi milte; ye Android hai</span>
+            <span>
+              Badlav: <b>naye user ki pehli invoice foran save; wahi ad-ya-premium dialog ek baar dashboard par (20 % phones). Ad hat-ta nahi, jagah badalti hai</b>
+            </span>
+            <span>Random: phone ka bucket (first_invoice_gate_move_percent, code mein 0: key lagne tak band)</span>
+            {data && <span>{data.state === "not_started" ? "is waqt mein koi guroh nahi" : `${badge.small} · sirf G1 par`}</span>}
+          </div>
+          <div className={cx("exp")}>
+            <p>
+              <span className={cx("k")}>Umeed</span>
+              <span>
+                Declared (0233): move guroh mein pehli baar khulne ke 24 ghante mein ASLI invoice (share ya payment) zyada. Plan: invoice bani 18 % se +4 pt. Qeemat (ad ki
+                kamai, premium) saath saath, faisla aap ka.
+              </span>
+            </p>
+            <p>
+              <span className={cx("k")}>Nateeja</span>
+              <span>{data ? gateResult(data) : "—"}</span>
+            </p>
+          </div>
+          {running && (
+            <div className={cx("small")} style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
+              <span>{`Guroh: ${fmt(running.population.move)} move · ${fmt(running.population.show)} show · naye phone ${fmt(running.population.newPhones)}`}</span>
+              <span>
+                {running.plan.weeksMore == null
+                  ? "Kitne hafte: abhi andaza nahi"
+                  : running.plan.weeksMore === 0
+                    ? "Planned ginti poori"
+                    : `${weeksText(running.plan.weeksMore, "+4 pt pakka dekhne")} (${fmt(running.plan.neededMove)} move phones)`}
+              </span>
+              <span>{`Guroh nahi mila: ${fmt(running.population.unassigned)} · hamare apne nikale: ${fmt(running.population.ours)} · 1.5.4 ya purane: ${fmt(running.population.olderBuild)} · 24 ghante baqi: ${fmt(running.population.pending24)}`}</span>
+            </div>
+          )}
+          {rec && rec.tone === "neu" && (
+            <div className={cx("strip", "neu")}>
+              <Icon name="info" />
+              <span>
+                <b className={cx("t")}>{rec.title}</b>
+                {rec.body}
+              </span>
+            </div>
+          )}
+          {running && <FoldBody data={running} />}
+          <div className={cx("foot")}>
+            <b>Switch:</b> <code>first_invoice_gate_move_percent</code> (0 = sab phone par dialog save se pehle, aaj jaisa; test 20). Ad unit, premium ka darwaza aur
+            baqi har ad wahi.
+            <ul>
+              <li>Ad ki kamai ka girna khud ba khud &quot;BURA&quot; nahi: wo qeemat hai, sawal aap se. Ye panel kabhi gate, ad ya paywall hataane ka mashwara nahi deta.</li>
+              <li>&quot;Ad dekhein&quot; dabana ad dikhne ka saboot nahi (no-fill bhi flow khatam karta hai); asli kamai ad_impression_value se.</li>
+              <li>Play ke crash, ANR aur uninstall: source baqi; uninstall ki jagah andaza.</li>
+            </ul>
+          </div>
+        </Fold>
       </div>
     </section>
   );
@@ -248,7 +267,7 @@ function DataErrors({ data }: { data: FirstGateResponse }) {
   );
 }
 
-function PriceBlock({ data }: { data: FirstGateResponse }) {
+function PriceBlock({ data, hideAsk }: { data: FirstGateResponse; hideAsk?: boolean }) {
   const p = data.price;
   const per = (v: number | null) => (v == null ? "—" : `$${v.toFixed(2)}`);
   const sh = (v: number | null) => (v == null ? "—" : v.toFixed(1));
@@ -305,22 +324,83 @@ function PriceBlock({ data }: { data: FirstGateResponse }) {
         </table>
       </div>
       <Bar label="Dashboard wala dialog asal mein dikha (move)" m={{ key: "seen", x: p.movedSeen, n: p.movedOwed }} />
-      <p className={cx("small")}>
-        <b>Aap se sawal: </b>
-        {gatePriceSentence(p)}
-      </p>
+      {!hideAsk && (
+        <p className={cx("small")}>
+          <b>Aap se sawal: </b>
+          {gatePriceSentence(p)}
+        </p>
+      )}
     </figure>
   );
 }
 
-function Running({ data }: { data: FirstGateResponse }) {
+/** The visible part: the big numbers, the price as a question, and where the dashboard dialog ended up. */
+function Glance({ data, kpi }: { data: FirstGateResponse; kpi: (id: string) => import("../types").Kpi | undefined }) {
+  const p = data.price;
+  const per = (v: number | null) => (v == null ? "—" : `$${v.toFixed(2)}`);
   const moved = Object.entries(data.movedResults).filter(([, v]) => v > 0);
   const owed = Object.values(data.movedResults).reduce((a, v) => a + v, 0);
+  const priceTone = p.thin ? "thin" : undefined;
+  return (
+    <>
+      <ArmKey a={`${ON} · ${fmt(data.population.move)} phones`} b={`${OFF} · ${fmt(data.population.show)} phones`} />
+      <TileGrid>
+        {kpi("g1_24h") && <KpiTile hero k={kpi("g1_24h")!} wordsFor={gateRowWords} target="Umeed: ASLI invoice zyada (plan: invoice bani 18 % se +4 pt)" />}
+        {kpi("created_24h") && <KpiTile k={kpi("created_24h")!} wordsFor={gateRowWords} />}
+        <Tile
+          label={`Ad ki kamai fi 1,000 naye phones, ${p.horizonDays} din`}
+          title="Qeemat: rang nahi, sauda aap ka faisla hai"
+          a={per(p.usdPer1000Move)}
+          b={per(p.usdPer1000Show)}
+          aNum={p.usdPer1000Move}
+          bNum={p.usdPer1000Show}
+          delta={p.usdDiffPer1000 == null ? undefined : usdSigned(p.usdDiffPer1000)}
+          tone="neu"
+          status={priceTone}
+          n={`${fmt(p.phonesMove)} · ${fmt(p.phonesShow)} phones`}
+          note="qeemat: rang nahi"
+        />
+        <Tile
+          label="Pehle share fi 1,000 phones"
+          title="Qeemat: rang nahi, sauda aap ka faisla hai"
+          a={p.sharesPer1000Move == null ? "—" : p.sharesPer1000Move.toFixed(1)}
+          b={p.sharesPer1000Show == null ? "—" : p.sharesPer1000Show.toFixed(1)}
+          aNum={p.sharesPer1000Move}
+          bNum={p.sharesPer1000Show}
+          delta={p.extraSharesPer1000 == null ? undefined : sg(p.extraSharesPer1000)}
+          tone="neu"
+          status={priceTone}
+          n={`${fmt(p.phonesMove)} · ${fmt(p.phonesShow)} phones`}
+          note="qeemat: rang nahi"
+        />
+        {kpi("return_d2_7") && <KpiTile k={kpi("return_d2_7")!} wordsFor={gateRowWords} />}
+      </TileGrid>
+      <div className={cx("ask")}>
+        <b className={cx("t")}>Aap se sawal:</b>
+        <span>{gatePriceSentence(p)}</span>
+      </div>
+      <figure className={cx("cc")}>
+        <header>
+          <h4>Dashboard wale dialog ka anjaam (move guroh)</h4>
+        </header>
+        {moved.map(([k, v]) => (
+          <Bar key={k} label={GATE_OUTCOME_WORDS[k] ?? k} m={{ key: k, x: v, n: owed }} colour={k === "not_reached" || k === "other" ? "var(--bad)" : undefined} />
+        ))}
+        <details className={cx("how")}>
+          <summary>Graph kaise parhein</summary>
+          <div className={cx("idea")}>Har dialog jo banta tha uski ek row: paanchon milakar &quot;banta tha&quot;. Jo kabhi nahi dikha, wo is test ki asal qeemat hai.</div>
+        </details>
+      </figure>
+    </>
+  );
+}
+
+function FoldBody({ data }: { data: FirstGateResponse }) {
   const reasons = Object.entries(data.notReachedReasons);
   const reasonTotal = reasons.reduce((a, [, v]) => a + v, 0);
   return (
     <>
-      <PriceBlock data={data} />
+      <PriceBlock data={data} hideAsk />
       <KpiTable kpis={data.kpis} nameA={ON} nameB={OFF} wordsFor={gateRowWords} subFor={(g) => (g === "primary" ? "pehli baar khulne se; 24 ghante faisla, 7 din parhne ki tareekh" : g === "ltv" ? "qeemat ka number: rang nahi, faisla aap ka" : undefined)} />
       <div className={cx("charts")}>
         <figure className={cx("cc")}>
@@ -339,18 +419,16 @@ function Running({ data }: { data: FirstGateResponse }) {
               />
             ))}
         </figure>
-        <figure className={cx("cc")}>
-          <header>
-            <h4>Dashboard wale dialog ka anjaam (move guroh)</h4>
-          </header>
-          <div className={cx("idea")}>Har dialog jo banta tha uski ek row: paanchon milakar &quot;banta tha&quot;. Jo kabhi nahi dikha, wo is test ki asal qeemat hai.</div>
-          {moved.map(([k, v]) => (
-            <Bar key={k} label={GATE_OUTCOME_WORDS[k] ?? k} m={{ key: k, x: v, n: owed }} colour={k === "not_reached" || k === "other" ? "var(--bad)" : undefined} />
-          ))}
-          {reasons.map(([k, v]) => (
-            <Bar key={`r-${k}`} label={`Kyun nahi dikha: ${GATE_REASON_WORDS[k] ?? k}`} m={{ key: k, x: v, n: reasonTotal }} colour="var(--arm-b)" />
-          ))}
-        </figure>
+        {reasons.length > 0 && (
+          <figure className={cx("cc")}>
+            <header>
+              <h4>Kyun nahi dikha (move guroh)</h4>
+            </header>
+            {reasons.map(([k, v]) => (
+              <Bar key={`r-${k}`} label={`Kyun nahi dikha: ${GATE_REASON_WORDS[k] ?? k}`} m={{ key: k, x: v, n: reasonTotal }} colour="var(--arm-b)" />
+            ))}
+          </figure>
+        )}
       </div>
     </>
   );

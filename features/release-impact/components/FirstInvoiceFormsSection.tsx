@@ -17,12 +17,14 @@ import {
   formsRowWords,
   msText,
   pct,
+  sectionChip,
   unavailableText,
   usdSigned,
   weeksText,
 } from "../words";
 import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
+import { ArmKey, Fold, KpiTile, SectionTop, StatePill, Tile, TileGrid, VerdictChip } from "./Visual";
 
 type Load = { rk: string; kind: "ok"; data: FirstFormsResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
@@ -72,65 +74,41 @@ export default function FirstInvoiceFormsSection({ range, onFail }: { range: Ran
   const data = current?.kind === "ok" ? current.data : null;
   const key = overall(data);
   const badge = SECOND_INVOICE_BADGE[key];
+  const running = data && data.state === "running" ? data : null;
+  const chip = data ? sectionChip(data.state, topRecommendation(data), data.comparisons.some((c) => c.verdict.breached.length > 0)) : null;
 
   return (
     <section className={cx("card", "sec", key === "worse" && "broken")} aria-labelledby="ri-forms">
       <div className={cx("secHead")}>
-        <div className={cx("secTop")}>
-          <div>
-            <h2 id="ri-forms">Pehli invoice ke forms: tabs aur preview pehle</h2>
-            <div className={cx("facts")}>
+        <SectionTop
+          id="ri-forms"
+          title="Pehli invoice ke forms: tabs aur preview pehle"
+          facts={
+            <>
               <span>
                 <Icon name="phone" />
-                Android aur iOS alag kabhi nahi milte; ye Android hai
+                Android
               </span>
               <span>
                 <Icon name="cal" />
                 <b>1.5.5</b> (taiyari, ship nahi hui)
               </span>
               {data && <span>{`${day(data.range.from)} – ${day(data.range.to)}`}</span>}
-              <span>
-                Badlav: <b>naye phone par teen sheets ki jagah ek screen, teen tabs (item, business, client), ek waqt mein ek order; aur Create invoice ke baad poori invoice ka preview khud</b>
-              </span>
-            </div>
-          </div>
-          <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
-            <span className={cx("badge", badge.cls)}>
-              <Icon name={badge.icon === "eq" ? "info" : badge.icon} />
-              <span>
-                {badge.word}
-                <small>{data ? (data.state === "not_started" ? "is waqt mein koi guroh nahi" : `${badge.small} · sirf G1 par`) : "hisaab ho raha hai"}</small>
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className={cx("kinds")}>
-          <span className={cx("kind", "rand")}>
-            <Icon name="users" />
-            Random: do switch, har ek apna control (first_forms_order + first_forms_flow_percent; first_invoice_post_arm + first_invoice_post_percent)
-          </span>
-        </div>
-        <div className={cx("exp")}>
-          <p>
-            <span className={cx("k")}>Umeed</span>
-            <span>
-              Declared (0234): har order aur preview pehle, apne control ke muqable mein, 24 ghante mein ASLI invoice ya invoice bani 18 % se 22 % (+4 pt); har guroh mein
-              takreeban 1,600 phone.
-            </span>
-          </p>
-          <p>
-            <span className={cx("k")}>Ginti</span>
-            <span>Qadam phones mein gine jate hain, rows mein nahi: tabs par item ka naam aur price do row bhejte hain.</span>
-          </p>
-        </div>
-        {data && data.state === "running" && (
-          <div className={cx("small")} style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
-            <span>{`Forms: ${Object.entries(data.population.forms).filter(([, v]) => v > 0).map(([k, v]) => `${FORMS_ARM_WORDS[k] ?? k} ${fmt(v)}`).join(" · ") || "koi nahi"}`}</span>
-            <span>{`Preview: ${Object.entries(data.population.post).filter(([, v]) => v > 0).map(([k, v]) => `${FORMS_ARM_WORDS[k] ?? k} ${fmt(v)}`).join(" · ") || "koi nahi"}`}</span>
-            <span>{`Naye phone ${fmt(data.population.newPhones)} · hamare apne nikale: ${fmt(data.population.ours)} · 1.5.4 ya purane: ${fmt(data.population.olderBuild)} · 24 ghante baqi: ${fmt(data.population.pending24)}`}</span>
-          </div>
-        )}
-        {data && data.state === "running" && <DataErrors data={data} />}
+            </>
+          }
+          kind={{ label: "Random guroh", tone: "rand", hint: "Random: do switch, har ek apna control (first_forms_order + first_forms_flow_percent; first_invoice_post_arm + first_invoice_post_percent)" }}
+          chips={
+            chip ? (
+              <>
+                <VerdictChip chip={chip} />
+                {running && <StatePill cls={badge.cls} word={badge.word} />}
+              </>
+            ) : (
+              <span className={cx("st", "thin")}>hisaab ho raha hai</span>
+            )
+          }
+        />
+        {running && <DataErrors data={running} />}
       </div>
       <div className={cx("secBody")}>
         {!current && (
@@ -170,19 +148,70 @@ export default function FirstInvoiceFormsSection({ range, onFail }: { range: Ran
             {data.population.formsUnassigned > 0 && <p className={cx("small", "mut")}>{`Is waqt ke naye phone jinhen koi guroh nahi mila: ${fmt(data.population.formsUnassigned)}.`}</p>}
           </div>
         )}
-        {data && data.state === "running" && <Running data={data} />}
-        <div className={cx("foot")}>
-          <b>Switch:</b> <code>first_forms_order</code> = control (tabs band, aaj ki sheets), <code>first_forms_flow_percent</code>, <code>first_invoice_post_arm</code> = today
-          (preview khud nahi khulta), <code>first_invoice_post_percent</code>. Code mein dono band.
-          <ul>
-            <li>Tab-ba-tab girawat sirf apne guroh ke andar; guroh ke darmiyan sirf aakhri nateeja (0234).</li>
-            <li>Ad ki kamai qeemat hai, rang nahi; koi ad, paywall ya Save gate hataane ka mashwara nahi.</li>
-            <li>Tabs ke peeche create screen ka banner nahi banta: dono guroh mein invoice_screen banner fi naya phone dekhein. Play ke crash/ANR: source baqi.</li>
-          </ul>
-        </div>
+        {running && running.comparisons.length === 0 && (
+          <div className={cx("strip", "info")}>
+            <Icon name="info" />
+            <span>Abhi sirf control ya aaj-jaisa guroh ke phone: muqabla tab banega jab koi order ya preview pehle wala phone aaye.</span>
+          </div>
+        )}
+        {running && (
+          <div className={cx("miniCards")}>
+            {running.comparisons.map((c) => (
+              <ComparisonGlance key={c.key} c={c} />
+            ))}
+          </div>
+        )}
+        <Fold hint="declared umeed, nateeja, har KPI, raasta, tabs, switch">
+          <div className={cx("facts")}>
+            <span>Android aur iOS alag kabhi nahi milte; ye Android hai</span>
+            <span>
+              Badlav: <b>naye phone par teen sheets ki jagah ek screen, teen tabs (item, business, client), ek waqt mein ek order; aur Create invoice ke baad poori invoice ka preview khud</b>
+            </span>
+            <span>Random: do switch, har ek apna control (first_forms_order + first_forms_flow_percent; first_invoice_post_arm + first_invoice_post_percent)</span>
+            {data && <span>{data.state === "not_started" ? "is waqt mein koi guroh nahi" : `${badge.small} · sirf G1 par`}</span>}
+          </div>
+          <div className={cx("exp")}>
+            <p>
+              <span className={cx("k")}>Umeed</span>
+              <span>
+                Declared (0234): har order aur preview pehle, apne control ke muqable mein, 24 ghante mein ASLI invoice ya invoice bani 18 % se 22 % (+4 pt); har guroh mein
+                takreeban 1,600 phone.
+              </span>
+            </p>
+            <p>
+              <span className={cx("k")}>Ginti</span>
+              <span>Qadam phones mein gine jate hain, rows mein nahi: tabs par item ka naam aur price do row bhejte hain.</span>
+            </p>
+          </div>
+          {running && (
+            <div className={cx("small")} style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
+              <span>{`Forms: ${Object.entries(running.population.forms).filter(([, v]) => v > 0).map(([k, v]) => `${FORMS_ARM_WORDS[k] ?? k} ${fmt(v)}`).join(" · ") || "koi nahi"}`}</span>
+              <span>{`Preview: ${Object.entries(running.population.post).filter(([, v]) => v > 0).map(([k, v]) => `${FORMS_ARM_WORDS[k] ?? k} ${fmt(v)}`).join(" · ") || "koi nahi"}`}</span>
+              <span>{`Naye phone ${fmt(running.population.newPhones)} · hamare apne nikale: ${fmt(running.population.ours)} · 1.5.4 ya purane: ${fmt(running.population.olderBuild)} · 24 ghante baqi: ${fmt(running.population.pending24)}`}</span>
+            </div>
+          )}
+          {running && <FoldBody data={running} />}
+          <div className={cx("foot")}>
+            <b>Switch:</b> <code>first_forms_order</code> = control (tabs band, aaj ki sheets), <code>first_forms_flow_percent</code>, <code>first_invoice_post_arm</code> = today
+            (preview khud nahi khulta), <code>first_invoice_post_percent</code>. Code mein dono band.
+            <ul>
+              <li>Tab-ba-tab girawat sirf apne guroh ke andar; guroh ke darmiyan sirf aakhri nateeja (0234).</li>
+              <li>Ad ki kamai qeemat hai, rang nahi; koi ad, paywall ya Save gate hataane ka mashwara nahi.</li>
+              <li>Tabs ke peeche create screen ka banner nahi banta: dono guroh mein invoice_screen banner fi naya phone dekhein. Play ke crash/ANR: source baqi.</li>
+            </ul>
+          </div>
+        </Fold>
       </div>
     </section>
   );
+}
+
+/** The section's chip speaks for the comparison that matters most: a breach, then a question to the owner, then keep, then wait. */
+function topRecommendation(d: FirstFormsResponse): { code: string; at: string; days: number | null } | null {
+  const order = ["ROLL_BACK", "ITERATE", "KEEP", "WAIT"];
+  const recs = d.comparisons.map((c) => c.recommendation).filter((r): r is NonNullable<typeof r> => r != null);
+  recs.sort((x, y) => order.indexOf(x.code) - order.indexOf(y.code));
+  return recs[0] ?? null;
 }
 
 function Bar({ label, m, colour }: { label: string; m: MechanismStep; colour?: string }) {
@@ -227,15 +256,93 @@ function thinNote(n: number): string {
   return n < MIN_PHONES ? ` Abhi ${fmt(n)} phone: ye sirf ginti hai, nateeja nahi (${fmt(MIN_PHONES)} par parhein).` : "";
 }
 
-function ComparisonBlock({ c }: { c: FormsComparison }) {
+function armNames(c: FormsComparison) {
+  return {
+    nameA: FORMS_ARM_WORDS[c.key] ?? c.key,
+    nameB: FORMS_ARM_WORDS[c.control] ?? c.control,
+    shortA: c.key === "preview_first" ? "Preview pehle" : `Order ${c.key.slice(-1).toUpperCase()}`,
+    shortB: c.control === "today" ? "Aaj jaisa" : "Control",
+  };
+}
+
+/** The visible card of one comparison: its chip, its guardrail strips, its big numbers. Every row is still in the fold. */
+function ComparisonGlance({ c }: { c: FormsComparison }) {
+  const rec = formsRecommendationWords(c);
+  const chip = sectionChip("running", c.recommendation, c.verdict.breached.length > 0);
+  const { nameA, nameB, shortA, shortB } = armNames(c);
+  const kpi = (id: string) => c.kpis.find((k) => k.id === id);
+  const badge = SECOND_INVOICE_BADGE[c.verdict.badge];
+  const hasPrice = c.adUsdPer1000Variant != null || c.adUsdPer1000Control != null;
+  const per = (v: number | null) => (v == null ? "—" : `$${v.toFixed(2)}`);
+  return (
+    <div className={cx("cmpCard")}>
+      <div className={cx("cmpHead")}>
+        <div>
+          <h3>{`${shortA} bamuqabla ${shortB}`}</h3>
+          <div className={cx("sub")} title={`${nameA} bamuqabla ${nameB}`}>
+            {c.windowFrom ? `pehli baar khulne ke din: ${day(c.windowFrom)} – ${day(c.windowTo)}` : "poora waqt"}
+          </div>
+        </div>
+        <div className={cx("chips")}>
+          <VerdictChip chip={chip} />
+          <StatePill cls={badge.cls} word={badge.word} />
+        </div>
+      </div>
+      {c.verdict.breached.map((id) => {
+        const k = c.kpis.find((x) => x.id === id);
+        return (
+          <div key={id} className={cx("strip", "bad")}>
+            <Icon name="x" />
+            <span>
+              <b className={cx("t")}>{`Hifazati number toot gaya: ${formsRowWords(id).name}.`}</b>
+              {k && k.lo != null ? `Poori 95 % hadd (${k.lo} se ${k.hi}); n ${fmt(k.a?.n)} · ${fmt(k.b?.n)}. ` : ""}
+              {breachWords(k?.onBreach ?? null)}
+            </span>
+          </div>
+        );
+      })}
+      {rec && rec.tone !== "neu" && (
+        <div className={cx("strip", rec.tone)}>
+          <Icon name={rec.tone === "bad" ? "x" : "warn"} />
+          <span>
+            <b className={cx("t")}>{rec.title}</b>
+            {rec.body}
+          </span>
+        </div>
+      )}
+      <ArmKey a={`${shortA} · ${fmt(c.variantPhones)} phones`} b={`${shortB} · ${fmt(c.controlPhones)} phones`} />
+      <TileGrid>
+        {kpi("g1_24h") && <KpiTile hero k={kpi("g1_24h")!} wordsFor={formsRowWords} target="Umeed: +4 pt (18 % se 22 %)" />}
+        {kpi("created_24h") && <KpiTile k={kpi("created_24h")!} wordsFor={formsRowWords} />}
+        {kpi("time_to_invoice") && <KpiTile k={kpi("time_to_invoice")!} wordsFor={formsRowWords} />}
+        {kpi("return_d2_7") && <KpiTile k={kpi("return_d2_7")!} wordsFor={formsRowWords} />}
+        {hasPrice && (
+          <Tile
+            label="Ad ki kamai fi 1,000 naye phones, 7 din"
+            title="Qeemat: rang nahi, sauda aap ka faisla hai"
+            a={per(c.adUsdPer1000Variant)}
+            b={per(c.adUsdPer1000Control)}
+            aNum={c.adUsdPer1000Variant}
+            bNum={c.adUsdPer1000Control}
+            delta={c.adUsdDiffPer1000 == null ? undefined : usdSigned(c.adUsdDiffPer1000)}
+            tone="neu"
+            note="qeemat: rang nahi"
+          />
+        )}
+      </TileGrid>
+    </div>
+  );
+}
+
+/** The comparison's sentences and its KPI table, in the fold. */
+function ComparisonFold({ c }: { c: FormsComparison }) {
   const rec = formsRecommendationWords(c);
   const g1 = c.kpis.find((k) => k.id === "g1_24h");
   // With few phones every guardrail reads "data kam": show the G1 rows and keep the rest one tap away.
   const thin = Math.min(g1?.a?.n ?? 0, g1?.b?.n ?? 0) < MIN_PHONES && c.verdict.breached.length === 0;
   const [all, setAll] = useState(false);
   const hasPrice = c.adUsdPer1000Variant != null || c.adUsdPer1000Control != null;
-  const nameA = FORMS_ARM_WORDS[c.key] ?? c.key;
-  const nameB = FORMS_ARM_WORDS[c.control] ?? c.control;
+  const { nameA, nameB, shortA, shortB } = armNames(c);
   return (
     <figure className={cx("cc")}>
       <header>
@@ -251,22 +358,9 @@ function ComparisonBlock({ c }: { c: FormsComparison }) {
             ? "Planned ginti poori."
             : `${weeksText(c.plan.weeksMore, "+4 pt pakka dekhne")} (${fmt(c.plan.neededPerArm)} phone har guroh).`}
       </div>
-      {c.verdict.breached.map((id) => {
-        const k = c.kpis.find((x) => x.id === id);
-        return (
-          <div key={id} className={cx("strip", "bad")}>
-            <Icon name="x" />
-            <span>
-              <b className={cx("t")}>{`Hifazati number toot gaya: ${formsRowWords(id).name}.`}</b>
-              {k && k.lo != null ? `Poori 95 % hadd (${k.lo} se ${k.hi}); n ${fmt(k.a?.n)} · ${fmt(k.b?.n)}. ` : ""}
-              {breachWords(k?.onBreach ?? null)}
-            </span>
-          </div>
-        );
-      })}
-      {rec && (
+      {rec && rec.tone === "neu" && (
         <div className={cx("strip", rec.tone)}>
-          <Icon name={rec.tone === "bad" ? "x" : rec.tone === "warn" ? "warn" : "info"} />
+          <Icon name="info" />
           <span>
             <b className={cx("t")}>{rec.title}</b>
             {rec.body}
@@ -289,8 +383,8 @@ function ComparisonBlock({ c }: { c: FormsComparison }) {
       <KpiTable
         only={thin && !all ? ["primary"] : undefined}
         kpis={c.kpis}
-        nameA={c.key === "preview_first" ? "Preview pehle" : `Order ${c.key.slice(-1).toUpperCase()}`}
-        nameB={c.control === "today" ? "Aaj jaisa" : "Control"}
+        nameA={shortA}
+        nameB={shortB}
         wordsFor={formsRowWords}
         subFor={(g) => (g === "primary" ? "pehli baar khulne se; 24 ghante faisla, 7 din parhne ki tareekh" : g === "ltv" ? "sirf bayan: rang nahi" : undefined)}
       />
@@ -298,18 +392,12 @@ function ComparisonBlock({ c }: { c: FormsComparison }) {
   );
 }
 
-function Running({ data }: { data: FirstFormsResponse }) {
+function FoldBody({ data }: { data: FirstFormsResponse }) {
   const p = data.preview;
   return (
     <>
-      {data.comparisons.length === 0 && (
-        <div className={cx("strip", "info")}>
-          <Icon name="info" />
-          <span>Abhi sirf control ya aaj-jaisa guroh ke phone: muqabla tab banega jab koi order ya preview pehle wala phone aaye.</span>
-        </div>
-      )}
       {data.comparisons.map((c) => (
-        <ComparisonBlock key={c.key} c={c} />
+        <ComparisonFold key={c.key} c={c} />
       ))}
       <div className={cx("charts")}>
         {data.funnels.map((f) => (

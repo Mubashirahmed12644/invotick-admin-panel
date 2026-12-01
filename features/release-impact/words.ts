@@ -583,3 +583,108 @@ export function msText(ms: number | null | undefined): string {
   if (ms < 120_000) return `${Math.round(ms / 1000)} s`;
   return `${(ms / 60_000).toFixed(1)} min`;
 }
+
+// ── the glance layer (owner, 2026-12-01: "ye bohat ziyada texty ho gaya hy, isko presentational form main hona chahye") ──
+// The visible part of every section is a verdict chip and a few big numbers; every sentence above stays on the page,
+// behind the "Ye numbers kaise gine gaye" fold of the same section.
+
+/** Short names for the big-number tiles. The long name and its meaning stay in the tile's tooltip and in the fold's table. */
+export const SHORT_LABEL: Record<string, string> = {
+  g1_24h: "ASLI invoice, 24 ghante",
+  g1_7d: "ASLI invoice, 7 din",
+  created_24h: "Invoice bani, 24 ghante",
+  created_7d: "Invoice bani, 7 din",
+  pdf_24h: "PDF bheja, 24 ghante",
+  second_7d: "Doosri invoice, 7 din",
+  second_7d_sharers: "Doosri invoice: share karne walon mein",
+  second_24h: "Doosri invoice, 24 ghante",
+  first_share_24h: "Pehla share, 24 ghante",
+  duplicate_number: "Do invoice, ek number",
+  signup_14d: "Account, 14 din",
+  signup_7d: "Account, 7 din",
+  signup_1d: "Account, 24 ghante",
+  exit_confirmed: "Exit ki tasdeeq",
+  shared_14d: "Share karne wale, 14 din",
+  invoices_per_phone: "Invoices fi phone",
+  paywall_seen: "Paywall dekha, 14 din",
+  paywall_seen_7d: "Paywall dekha, 7 din",
+  buyers_7d: "Kharidar, 7 din",
+  merge_failed: "Guest ka kaam na juda",
+  active_days: "App ke din, hafte mein",
+  real_action_7d: "Asli kaam, 7 din",
+  gone_14d: "14 din mein phir nahi aaye",
+  return_2_7: "Din 2-7 wapas",
+  return_d2_7: "Din 2-7 wapas",
+  return_d7: "Din 7 wapas",
+  return_d30: "Din 30 wapas",
+  ltv_phone_day: "Kamai fi phone-din",
+  ltv_phone_7d: "Kamai fi naya phone",
+  ad_phone_day: "Ad ki kamai fi phone-din",
+  errors_seen: "Galtiyan fi 1,000",
+  errors_seen_phones: "Galti dekhne wale",
+  sync_defects: "Sync ki kharabi fi 1,000",
+  splash_pass: "Splash se aage nikle",
+  time_to_invoice: "Invoice tak (median)",
+};
+
+export function shortLabel(id: string, wordsFor: (id: string) => RowWords = rowWords): string {
+  return SHORT_LABEL[id] ?? wordsFor(id).name;
+}
+
+/** "din 7", "24 ghante": the read date a recommendation was made at. */
+export function atWord(at: string): string {
+  return at === "24h" ? "24 ghante" : at === "7d" ? "din 7" : at === "14d" ? "din 14" : "din 30";
+}
+
+export type ChipTone = "good" | "neu" | "warn" | "bad" | "thin";
+export interface VerdictChipData {
+  word: string;
+  en: string;
+  tone: ChipTone;
+  icon: "check" | "clock" | "warn" | "x" | "info";
+  small: string;
+}
+
+/**
+ * The one decision chip of a section, in plain Urdu: KEEP = RAKHEIN, ITERATE = SUDHAAREIN, ROLL_BACK = WAPAS LEIN, WAIT =
+ * INTEZAR. A broken guardrail always reads WAPAS LEIN, whatever else is said (release-impact agent: a breach overrides).
+ * No recommendation yet is said as such, never as a colour.
+ */
+export function verdictChip(rec: { code: string; at: string; days: number | null } | null, breached: boolean): VerdictChipData {
+  if (breached || rec?.code === "ROLL_BACK") {
+    return { word: "WAPAS LEIN", en: "ROLL BACK", tone: "bad", icon: "x", small: "hifazati number toota: switch neeche likha hai" };
+  }
+  if (!rec) return { word: "ABHI NAHI", en: "no advice yet", tone: "thin", icon: "clock", small: "sifarish parhne ki tareekh par" };
+  const at = atWord(rec.at);
+  switch (rec.code) {
+    case "KEEP":
+      return { word: "RAKHEIN", en: "KEEP", tone: "good", icon: "check", small: `${at} ki parhai · hifazat saaf` };
+    case "ITERATE":
+      return { word: "SUDHAAREIN", en: "ITERATE", tone: "warn", icon: "warn", small: `${at} ki parhai · aap se sawal` };
+    default:
+      return {
+        word: "INTEZAR",
+        en: "WAIT",
+        tone: "neu",
+        icon: "clock",
+        small: `${at} ki parhai · ${rec.days == null ? "ginti kam" : rec.days > 365 ? "ek saal se zyada lagega" : `takreeban ${rec.days} din aur`}`,
+      };
+  }
+}
+
+/** The tone a tile's difference is drawn in: only the backend's own status colours it, a thin or plain row stays neutral. */
+export function deltaTone(s: RowStatus): "good" | "bad" | "warn" | "neu" {
+  return s === "better" ? "good" : s === "worse" || s === "red" ? "bad" : s === "amber" ? "warn" : "neu";
+}
+
+/** "kam az kam 200 phones har taraf" etc. for a tooltip: the long name, what it means, the interval, the minimum. */
+export function tileTooltip(k: Kpi, w: RowWords): string {
+  const parts = [w.name, w.mean, k.lo != null && k.hi != null ? `95 % hadd: ${intervalText(k)}` : "", minText(k) ? `Ginti ki hadd: ${minText(k)}` : ""];
+  return parts.filter(Boolean).join(" · ");
+}
+
+/** The chip a section shows: not started says so, otherwise the recommendation in plain Urdu. */
+export function sectionChip(state: "not_started" | "running", rec: { code: string; at: string; days: number | null } | null, breached: boolean): VerdictChipData {
+  if (state === "not_started") return { word: "ABHI SHURU NAHI", en: "not started", tone: "thin", icon: "clock", small: "is waqt mein koi guroh nahi" };
+  return verdictChip(rec, breached);
+}

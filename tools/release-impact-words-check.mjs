@@ -31,6 +31,11 @@ import {
   formsResult,
   formsRowWords,
   msText,
+  SHORT_LABEL,
+  shortLabel,
+  verdictChip,
+  sectionChip,
+  deltaTone,
 } from '../features/release-impact/words.ts';
 
 let failed = 0;
@@ -135,6 +140,28 @@ const red = formsResult({ kpis: [{ id: 'g1_24h', status: 'red', diff: -9, lo: -1
 yes('a G1 fall past -2 points is said as a breach', red.includes('toot') && red.includes('−9.0 pt'));
 eq('ms as seconds', msText(1050), '1.1 s');
 eq('ms as minutes', msText(300000), '5.0 min');
+
+// The glance layer (owner, 2026-12-01): the verdict chip is the recommendation in plain Urdu, and a breach always overrides.
+const vc = (code, extra = {}) => verdictChip(code ? { code, at: '7d', days: 118, ...extra } : null, false);
+eq('KEEP reads RAKHEIN', vc('KEEP').word, 'RAKHEIN');
+eq('ITERATE reads SUDHAAREIN and says it is a question', vc('ITERATE').small.includes('aap se sawal') && vc('ITERATE').word, 'SUDHAAREIN');
+eq('ROLL_BACK reads WAPAS LEIN', vc('ROLL_BACK').word, 'WAPAS LEIN');
+eq('WAIT reads INTEZAR with the days', vc('WAIT').small, 'din 7 ki parhai · takreeban 118 din aur');
+eq('WAIT over a year says so', vc('WAIT', { days: 500 }).small.includes('ek saal se zyada'), true);
+eq('no recommendation is not a colour', vc(null).tone, 'thin');
+eq('a breach overrides a KEEP', verdictChip({ code: 'KEEP', at: '7d', days: null }, true).word, 'WAPAS LEIN');
+eq('a breach overrides a missing recommendation', verdictChip(null, true).tone, 'bad');
+eq('not started says so', sectionChip('not_started', null, false).word, 'ABHI SHURU NAHI');
+eq('only the backend status colours a difference: thin stays neutral', deltaTone('thin'), 'neu');
+eq('red is bad', deltaTone('red'), 'bad');
+eq('amber is warn', deltaTone('amber'), 'warn');
+eq('better is good', deltaTone('better'), 'good');
+// Every row a tile shows has a short name, and the long name is still there for the tooltip and the table.
+for (const id of ['g1_24h', 'g1_7d', 'created_24h', 'second_7d', 'second_7d_sharers', 'first_share_24h', 'duplicate_number', 'ad_phone_day', 'return_2_7', 'return_d2_7',
+  'errors_seen', 'splash_pass', 'signup_14d', 'exit_confirmed', 'shared_14d', 'gone_14d', 'time_to_invoice']) {
+  yes(`short label for ${id}`, SHORT_LABEL[id] && SHORT_LABEL[id].length <= 40);
+}
+eq('an unknown row falls back to its long name', shortLabel('nothing_like_this'), 'nothing_like_this');
 
 if (failed) {
   console.log(`\n${failed} check(s) failed`);

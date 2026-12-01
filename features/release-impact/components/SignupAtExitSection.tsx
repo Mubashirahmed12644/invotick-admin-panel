@@ -13,6 +13,7 @@ import {
   fmt,
   pct,
   recommendationWords,
+  sectionChip,
   signupResult,
   signupRowWords,
   unavailableText,
@@ -20,6 +21,7 @@ import {
 } from "../words";
 import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
+import { ArmKey, Fold, KpiTile, SectionTop, StatePill, TileGrid, VerdictChip } from "./Visual";
 
 type Load = { rk: string; kind: "ok"; data: SignupInviteResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
@@ -61,73 +63,42 @@ export default function SignupAtExitSection({ range, onFail }: { range: RangeCho
 
   const data = current?.kind === "ok" ? current.data : null;
   const badge = SECOND_INVOICE_BADGE[data?.verdict.badge ?? "not_started"];
-  const rec = data && data.state === "running"
-    ? recommendationWords({ section: { recommendation: data.recommendation, kpis: data.kpis, currentName: "1.5.5" } } as never)
-    : null;
+  const running = data && data.state === "running" ? data : null;
+  const rec = running ? recommendationWords({ section: { recommendation: running.recommendation, kpis: running.kpis, currentName: "1.5.5" } } as never) : null;
+  const chip = data ? sectionChip(data.state, data.recommendation, data.verdict.breached.length > 0) : null;
+  const kpi = (id: string) => running?.kpis.find((k) => k.id === id);
 
   return (
     <section className={cx("card", "sec", data?.verdict.badge === "worse" && "broken")} aria-labelledby="ri-signup">
       <div className={cx("secHead")}>
-        <div className={cx("secTop")}>
-          <div>
-            <h2 id="ri-signup">Signup at exit: dawat aur Account safety</h2>
-            <div className={cx("facts")}>
+        <SectionTop
+          id="ri-signup"
+          title="Signup at exit: dawat aur Account safety"
+          facts={
+            <>
               <span>
                 <Icon name="phone" />
-                Android aur iOS alag kabhi nahi milte; ye Android hai
+                Android
               </span>
               <span>
                 <Icon name="cal" />
                 <b>1.5.5</b> (taiyari, ship nahi hui)
               </span>
               {data && <span>{`${day(data.range.from)} – ${day(data.range.to)}`}</span>}
-              <span>
-                Badlav: <b>exit dialog par account ki dawat, sirf jo guest kamaye (share, 3 invoice, premium, 3 din)</b>
-              </span>
-            </div>
-          </div>
-          <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
-            <span className={cx("badge", badge.cls)}>
-              <Icon name={badge.icon === "eq" ? "info" : badge.icon} />
-              <span>
-                {badge.word}
-                <small>{data ? (data.state === "not_started" ? "is waqt mein koi guroh nahi" : `${badge.small} · primary se`) : "hisaab ho raha hai"}</small>
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className={cx("kinds")}>
-          <span className={cx("kind", "rand")}>
-            <Icon name="users" />
-            Random: hamare apne guroh (signup_invite_holdout_percent, code mein 20)
-          </span>
-        </div>
-        <div className={cx("exp")}>
-          <p>
-            <span className={cx("k")}>Umeed</span>
-            <span>
-              Declared (0232): dawat wale guroh mein 14 din mein account +3 pt zyada (maslan 3 % se 6 %); pehli invoice, ad ki kamai, premium, app mein
-              rehna aur install na bigren.
-            </span>
-          </p>
-          <p>
-            <span className={cx("k")}>Nateeja</span>
-            <span>{data ? signupResult(data) : "—"}</span>
-          </p>
-        </div>
-        {data && data.state === "running" && (
-          <div className={cx("small")} style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
-            <span>{`Guroh: ${fmt(data.population.invited)} dawat · ${fmt(data.population.holdout)} holdout · ${fmt(data.population.paying)} premium guest (alag)`}</span>
-            <span>
-              {data.plan.weeksMore == null
-                ? "Kitne hafte: abhi andaza nahi"
-                : data.plan.weeksMore === 0
-                  ? "Planned ginti poori"
-                  : `${weeksText(data.plan.weeksMore, "+3 pt pakka dekhne")} (${fmt(data.plan.neededInvited)} dawat · ${fmt(data.plan.neededHoldout)} holdout)`}
-            </span>
-            <span>{`Hamare apne nikale: ${fmt(data.population.ours)} · 1.5.4 ya purane: ${fmt(data.population.olderBuild)} · do baar guroh: ${fmt(data.population.dealtTwice)} · 14 din baqi: ${fmt(data.population.pending14)}`}</span>
-          </div>
-        )}
+            </>
+          }
+          kind={{ label: "Random guroh", tone: "rand", hint: "Random: hamare apne guroh (signup_invite_holdout_percent, code mein 20)" }}
+          chips={
+            chip ? (
+              <>
+                <VerdictChip chip={chip} />
+                {running && <StatePill cls={badge.cls} word={badge.word} />}
+              </>
+            ) : (
+              <span className={cx("st", "thin")}>hisaab ho raha hai</span>
+            )
+          }
+        />
         {data?.verdict.breached.map((id) => {
           const k = data.kpis.find((x) => x.id === id);
           return (
@@ -141,9 +112,9 @@ export default function SignupAtExitSection({ range, onFail }: { range: RangeCho
             </div>
           );
         })}
-        {rec && (
+        {rec && rec.tone !== "neu" && (
           <div className={cx("strip", rec.tone)}>
-            <Icon name={rec.tone === "bad" ? "x" : rec.tone === "warn" ? "warn" : "info"} />
+            <Icon name={rec.tone === "bad" ? "x" : "warn"} />
             <span>
               <b className={cx("t")}>{rec.title}</b>
               {rec.body}
@@ -191,16 +162,100 @@ export default function SignupAtExitSection({ range, onFail }: { range: RangeCho
             )}
           </div>
         )}
-        {data && data.state === "running" && <Running data={data} />}
-        <div className={cx("foot")}>
-          <b>Switch:</b> <code>signup_exit_invite_enabled</code> (toot par band), <code>signup_invite_holdout_percent</code>, <code>account_safety_line_enabled</code>,{" "}
-          <code>signup_invite_cap_exits</code>, <code>signup_invite_cap_per_week</code>. Holdout ka code-default 20, 0 nahi.
-          <ul>
-            <li>Dawat kabhi invoice banane, kharidne ya ad ke beech nahi aati (0231): ye panel bhi aisa koi mashwara nahi deta.</li>
-            <li>Premium guests (deal par paying=true) dono gurohon se bahar hain, chahe bucket ne koi bhi guroh diya ho: unki apni qatar, faisle mein nahi.</li>
-            <li>Play ke crash, ANR aur uninstall: source baqi; uninstall ki jagah andaza.</li>
-          </ul>
-        </div>
+        {running && (
+          <>
+            {(running.capViolations.x > 0 || running.holdoutShownPhones > 0) && (
+              <div className={cx("strip", "warn")}>
+                <Icon name="warn" />
+                <span>
+                  <b className={cx("t")}>{`Had se zyada dawat: ${fmt(running.capViolations.x)} · holdout ke ${fmt(running.holdoutShownPhones)} phone ne dawat dekhi.`}</b>
+                  Dono 0 hone chahiye (3 exit mein 1, hafte mein 3; holdout ko kabhi nahi). App ka hisaab check karein.
+                </span>
+              </div>
+            )}
+            <ArmKey a={`${ON} · ${fmt(running.population.invited)} phones`} b={`${OFF} · ${fmt(running.population.holdout)} phones`} />
+            <TileGrid>
+              {kpi("signup_14d") && <KpiTile hero k={kpi("signup_14d")!} wordsFor={signupRowWords} target="Umeed: +3 pt (3 % se 6 %)" />}
+              {kpi("exit_confirmed") && <KpiTile k={kpi("exit_confirmed")!} wordsFor={signupRowWords} />}
+              {kpi("shared_14d") && <KpiTile k={kpi("shared_14d")!} wordsFor={signupRowWords} />}
+              {kpi("gone_14d") && <KpiTile k={kpi("gone_14d")!} wordsFor={signupRowWords} />}
+              {kpi("ad_phone_day") && <KpiTile k={kpi("ad_phone_day")!} wordsFor={signupRowWords} />}
+            </TileGrid>
+            <figure className={cx("cc")}>
+              <header>
+                <h4>Dawat ke qadam (sirf dawat wala guroh)</h4>
+              </header>
+              {running.mechanism.map((m) => (
+                <Bar key={m.key} label={SIGNUP_MECHANISM_WORDS[m.key] ?? m.key} m={m} />
+              ))}
+              <Bar label="Had se zyada dawat (0 hona chahiye)" m={running.capViolations} colour="var(--bad)" />
+              <details className={cx("how")}>
+                <summary>Graph kaise parhein</summary>
+                <div className={cx("idea")}>Kahan log ruke: dawat dikhi → Google ya email → sign-in poora → guest ka kaam juda. Har qatar mein ginti.</div>
+              </details>
+            </figure>
+          </>
+        )}
+        <Fold hint="declared umeed, nateeja, har KPI, ginti, switch">
+          <div className={cx("facts")}>
+            <span>Android aur iOS alag kabhi nahi milte; ye Android hai</span>
+            <span>
+              Badlav: <b>exit dialog par account ki dawat, sirf jo guest kamaye (share, 3 invoice, premium, 3 din)</b>
+            </span>
+            <span>Random: hamare apne guroh (signup_invite_holdout_percent, code mein 20)</span>
+            {data && <span>{data.state === "not_started" ? "is waqt mein koi guroh nahi" : `${badge.small} · primary se`}</span>}
+          </div>
+          <div className={cx("exp")}>
+            <p>
+              <span className={cx("k")}>Umeed</span>
+              <span>
+                Declared (0232): dawat wale guroh mein 14 din mein account +3 pt zyada (maslan 3 % se 6 %); pehli invoice, ad ki kamai, premium, app mein
+                rehna aur install na bigren.
+              </span>
+            </p>
+            <p>
+              <span className={cx("k")}>Nateeja</span>
+              <span>{data ? signupResult(data) : "—"}</span>
+            </p>
+          </div>
+          {running && (
+            <div className={cx("small")} style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
+              <span>{`Guroh: ${fmt(running.population.invited)} dawat · ${fmt(running.population.holdout)} holdout · ${fmt(running.population.paying)} premium guest (alag)`}</span>
+              <span>
+                {running.plan.weeksMore == null
+                  ? "Kitne hafte: abhi andaza nahi"
+                  : running.plan.weeksMore === 0
+                    ? "Planned ginti poori"
+                    : `${weeksText(running.plan.weeksMore, "+3 pt pakka dekhne")} (${fmt(running.plan.neededInvited)} dawat · ${fmt(running.plan.neededHoldout)} holdout)`}
+              </span>
+              <span>{`Hamare apne nikale: ${fmt(running.population.ours)} · 1.5.4 ya purane: ${fmt(running.population.olderBuild)} · do baar guroh: ${fmt(running.population.dealtTwice)} · 14 din baqi: ${fmt(running.population.pending14)}`}</span>
+            </div>
+          )}
+          {rec && rec.tone === "neu" && (
+            <div className={cx("strip", "neu")}>
+              <Icon name="info" />
+              <span>
+                <b className={cx("t")}>{rec.title}</b>
+                {rec.body}
+              </span>
+            </div>
+          )}
+          {running && (
+            <>
+              <KpiTable kpis={running.kpis} nameA={ON} nameB={OFF} wordsFor={signupRowWords} subFor={(g) => (g === "g1" ? "eligible hone ke 14 din" : undefined)} />
+              <FoldLevels data={running} />
+            </>
+          )}
+          <div className={cx("foot")}>
+            <b>Switch:</b> <code>signup_exit_invite_enabled</code> (toot par band), <code>signup_invite_holdout_percent</code>, <code>account_safety_line_enabled</code>,{" "}
+            <code>signup_invite_cap_exits</code>, <code>signup_invite_cap_per_week</code>. Holdout ka code-default 20, 0 nahi.
+            <ul>
+              <li>Dawat kabhi invoice banane, kharidne ya ad ke beech nahi aati (0231): ye panel bhi aisa koi mashwara nahi deta.</li>
+              <li>Premium guests (deal par paying=true) dono gurohon se bahar hain, chahe bucket ne koi bhi guroh diya ho: unki apni qatar, faisle mein nahi.</li>
+              <li>Play ke crash, ANR aur uninstall: source baqi; uninstall ki jagah andaza.</li>
+            </ul>
+          </div>
+        </Fold>
       </div>
     </section>
   );
@@ -221,44 +276,20 @@ function Bar({ label, m, colour }: { label: string; m: MechanismStep; colour?: s
   );
 }
 
-function Running({ data }: { data: SignupInviteResponse }) {
+function FoldLevels({ data }: { data: SignupInviteResponse }) {
   const levels = Object.entries(data.shownByLevel);
   const levelTotal = levels.reduce((a, [, v]) => a + v, 0);
   return (
-    <>
-      {(data.capViolations.x > 0 || data.holdoutShownPhones > 0) && (
-        <div className={cx("strip", "warn")}>
-          <Icon name="warn" />
-          <span>
-            <b className={cx("t")}>{`Had se zyada dawat: ${fmt(data.capViolations.x)} · holdout ke ${fmt(data.holdoutShownPhones)} phone ne dawat dekhi.`}</b>
-            Dono 0 hone chahiye (3 exit mein 1, hafte mein 3; holdout ko kabhi nahi). App ka hisaab check karein.
-          </span>
-        </div>
-      )}
-      <KpiTable kpis={data.kpis} nameA={ON} nameB={OFF} wordsFor={signupRowWords} subFor={(g) => (g === "g1" ? "eligible hone ke 14 din" : undefined)} />
-      <div className={cx("charts")}>
-        <figure className={cx("cc")}>
-          <header>
-            <h4>Dawat ke qadam (sirf dawat wala guroh)</h4>
-          </header>
-          <div className={cx("idea")}>Kahan log ruke: dawat dikhi → Google ya email → sign-in poora → guest ka kaam juda. Har qatar mein ginti.</div>
-          {data.mechanism.map((m) => (
-            <Bar key={m.key} label={SIGNUP_MECHANISM_WORDS[m.key] ?? m.key} m={m} />
-          ))}
-          <Bar label="Had se zyada dawat (0 hona chahiye)" m={data.capViolations} colour="var(--bad)" />
-        </figure>
-        <figure className={cx("cc")}>
-          <header>
-            <h4>Safety level aur doosri qatarain</h4>
-          </header>
-          <div className={cx("idea")}>Dawat kis safety level par dikhi; premium guests; account bana kar 7 din mein wapas na aane wale (ulta asar).</div>
-          {levels.map(([k, v]) => (
-            <Bar key={k} label={`Dawat dikhi: ${SIGNUP_LEVEL_WORDS[k] ?? k}`} m={{ key: k, x: v, n: levelTotal }} />
-          ))}
-          <Bar label="Premium guest: 14 din mein account" m={data.paying} colour="var(--arm-b)" />
-          <Bar label="Account bana, 7 din mein wapas nahi aaye" m={data.signupsGone7} colour="var(--arm-b)" />
-        </figure>
-      </div>
-    </>
+    <figure className={cx("cc")}>
+      <header>
+        <h4>Safety level aur doosri qatarain</h4>
+      </header>
+      <div className={cx("idea")}>Dawat kis safety level par dikhi; premium guests; account bana kar 7 din mein wapas na aane wale (ulta asar).</div>
+      {levels.map(([k, v]) => (
+        <Bar key={k} label={`Dawat dikhi: ${SIGNUP_LEVEL_WORDS[k] ?? k}`} m={{ key: k, x: v, n: levelTotal }} />
+      ))}
+      <Bar label="Premium guest: 14 din mein account" m={data.paying} colour="var(--arm-b)" />
+      <Bar label="Account bana, 7 din mein wapas nahi aaye" m={data.signupsGone7} colour="var(--arm-b)" />
+    </figure>
   );
 }

@@ -24,6 +24,7 @@ import {
   recommendationWords,
   resultLine,
   rowWords,
+  sectionChip,
   unavailableText,
 } from "../words";
 import { BalanceChart, CohortChart, DailyChart, FunnelChart, TimelineChart, seriesColour } from "./Charts";
@@ -33,6 +34,7 @@ import FirstInvoiceGateSection from "./FirstInvoiceGateSection";
 import SecondInvoiceSection from "./SecondInvoiceSection";
 import SignupAtExitSection from "./SignupAtExitSection";
 import { Icon, StatusPill, cx } from "./shared";
+import { ArmKey, CountChip, Fold, KpiTile, SectionTop, TileGrid, VerdictChip } from "./Visual";
 
 const RANGES: { r: RangeChoice; label: string }[] = [
   { r: "since", label: "Release shuru se" },
@@ -124,10 +126,7 @@ export default function ReleaseImpactPage() {
           <div className={cx("root")}>
             <header className={cx("top")}>
               <h1>Release Impact</h1>
-              <p className={cx("lead")}>
-                Har release ne kya badla: behtar ya bura, kis ke liye, kitna, aur ab kya karein. Sab number is panel ke apne data se; hamare apne phones
-                nikle hue.
-              </p>
+              <p className={cx("lead")}>Har release: behtar ya bura, kitna, aur ab kya karein.</p>
               <Meta data={data} />
             </header>
 
@@ -215,17 +214,16 @@ export default function ReleaseImpactPage() {
             )}
             {data && <Answer data={data} win={win} onRetry={retry} range={range} onFail={onFail} />}
 
-            <details className={cx("howbox")}>
-              <summary>
-                <Icon name="chev" />
-                Ye numbers kaise gine gaye
-              </summary>
+            <Fold hint="poore page ke liye">
               <ul>
+                {data && (
+                  <li>{`${fmt(data.section.excluded.cohortPhones)} naye aur ${fmt(data.section.excluded.activePhones)} active hamare apne phones nikale (list: ${fmt(data.section.excluded.ourOwnListSize)}, test devices: ${fmt(data.section.excluded.testingDevicesTable)}). Hisaab 20 min ke cache se.`}</li>
+                )}
                 {HOW_COUNTED.map((x) => (
                   <li key={x}>{x}</li>
                 ))}
               </ul>
-            </details>
+            </Fold>
           </div>
         </section>
       </div>
@@ -268,9 +266,8 @@ function Meta({ data }: { data: ReleaseImpactResponse | null }) {
         Android
       </span>
       <span>Naye installs</span>
-      <span>{`${fmt(ex.cohortPhones)} naye aur ${fmt(ex.activePhones)} active hamare apne phones nikale (list: ${fmt(ex.ourOwnListSize)}, test devices: ${fmt(ex.testingDevicesTable)})`}</span>
       <span className={cx("num")}>Hisaab {dayTime(data.computedAt)}</span>
-      <span>20 min ka cache</span>
+      <span title={`${fmt(ex.cohortPhones)} naye aur ${fmt(ex.activePhones)} active hamare apne phones nikale (list: ${fmt(ex.ourOwnListSize)}, test devices: ${fmt(ex.testingDevicesTable)})`}>Apne phones nikale</span>
     </div>
   );
 }
@@ -346,9 +343,6 @@ function TimelineCard({ data }: { data: ReleaseImpactResponse }) {
               </div>
             );
           })}
-          <p className={cx("small", "mut")} style={{ paddingTop: 6 }}>
-            Roz kitne phone kis version par (list shakal).
-          </p>
         </div>
         <div className={cx("rels")}>
           {chips.map((r) => {
@@ -384,10 +378,13 @@ function TimelineCard({ data }: { data: ReleaseImpactResponse }) {
           <span>1.0.2 · sirf TestFlight</span>
         </div>
       </div>
-      <p className={cx("small", "mut")}>
-        Pehle/baad wale releases mein version aur calendar alag nahi ho sakte: wahan har number &quot;jura hua&quot; likha jata hai. Sirf staged release (aaj 1.5.3)
-        saath saath parhi ja sakti hai.
-      </p>
+      <details className={cx("how")}>
+        <summary>Timeline kaise parhein</summary>
+        <p className={cx("small", "mut")}>
+          Roz kitne phone kis version par (list shakal). Pehle/baad wale releases mein version aur calendar alag nahi ho sakte: wahan har number &quot;jura hua&quot; likha
+          jata hai. Sirf staged release (aaj 1.5.3) saath saath parhi ja sakti hai.
+        </p>
+      </details>
     </section>
   );
 }
@@ -422,48 +419,54 @@ function ScorecardCard({ data, win }: { data: ReleaseImpactResponse; win: Win })
             <small>{`${cur?.name ?? ""} ki hifazat ki halat`}</small>
           </span>
         </span>
-        <span className={cx("small")} style={{ maxWidth: "62ch" }}>
-          <b>{n("red")} toota</b> · <b>{n("amber")} dekhte rahein</b> · {n("plain") + n("better")} mein koi saaf farq nahi · {n("thin")} mein data kam ·{" "}
-          {n("pending")} ka source baqi. Laal sirf tab jab poori 95 % hadd hifazati had ke buri taraf ho.
-        </span>
+        <div className={cx("cnts")} title="Laal sirf tab jab poori 95 % hadd hifazati had ke buri taraf ho.">
+          <CountChip n={n("red")} label="toota" tone={n("red") > 0 ? "bad" : "plain"} />
+          <CountChip n={n("amber")} label="dekhte rahein" tone={n("amber") > 0 ? "warn" : "plain"} />
+          <CountChip n={n("plain") + n("better")} label="koi saaf farq nahi" tone="plain" />
+          <CountChip n={n("thin")} label="data kam" tone="thin" />
+          <CountChip n={n("pending")} label="source baqi" tone="thin" />
+        </div>
       </div>
-      <div className={cx("tblwrap")}>
-        <table className={cx("tbl", "stack")}>
-          <thead>
-            <tr>
-              <th>Number</th>
-              {sc.columns.map((c, i) => (
-                <th key={c.code} className={cx(i === sc.columns.length - 1 && "cur")}>
-                  {label(c.name, c.code)}
+      <Fold title="Poora jadwal" hint={`har release ke wahi aath · ${cur && prev ? `${cur.name} bamuqabla ${prev.name}` : ""}`}>
+        <p className={cx("small")}>Laal sirf tab jab poori 95 % hadd hifazati had ke buri taraf ho.</p>
+        <div className={cx("tblwrap")}>
+          <table className={cx("tbl", "stack")}>
+            <thead>
+              <tr>
+                <th>Number</th>
+                {sc.columns.map((c, i) => (
+                  <th key={c.code} className={cx(i === sc.columns.length - 1 && "cur")}>
+                    {label(c.name, c.code)}
+                  </th>
+                ))}
+                <th>{cur && prev ? `${cur.name} bamuqabla ${prev.name}` : "Muqabla"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className={cx("grp")}>
+                <th colSpan={sc.columns.length + 2}>
+                  Hifazat: wahi aath<span>bharosa, paisa, pehli invoice, raftaar</span>
                 </th>
+              </tr>
+              {rows.filter((r) => r.group === "guardrail").map((r) => (
+                <ScoreLine key={r.id} r={r} data={data} />
               ))}
-              <th>{cur && prev ? `${cur.name} bamuqabla ${prev.name}` : "Muqabla"}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className={cx("grp")}>
-              <th colSpan={sc.columns.length + 2}>
-                Hifazat: wahi aath<span>bharosa, paisa, pehli invoice, raftaar</span>
-              </th>
-            </tr>
-            {rows.filter((r) => r.group === "guardrail").map((r) => (
-              <ScoreLine key={r.id} r={r} data={data} />
-            ))}
-            <tr className={cx("grp")}>
-              <th colSpan={sc.columns.length + 2}>
-                Chaar maqsad (0229)<span>engagement, uninstall, retention, LTV</span>
-              </th>
-            </tr>
-            {rows.filter((r) => r.group === "goal").map((r) => (
-              <ScoreLine key={r.id} r={r} data={data} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className={cx("small", "mut")}>
-        Purane column ({sc.columns.filter((c) => c.kind === "before_after").map((c) => c.code).join(", ") || "—"}) apne pehle 7 din ke hain, pehle/baad,
-        &quot;jura hua&quot;. Dhaaridar qatar = jis ka source abhi nahi (Play ke ANR aur crash version-wise: chhota naya table aur aap ki ijazat chahiye).
-      </p>
+              <tr className={cx("grp")}>
+                <th colSpan={sc.columns.length + 2}>
+                  Chaar maqsad (0229)<span>engagement, uninstall, retention, LTV</span>
+                </th>
+              </tr>
+              {rows.filter((r) => r.group === "goal").map((r) => (
+                <ScoreLine key={r.id} r={r} data={data} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className={cx("small", "mut")}>
+          Purane column ({sc.columns.filter((c) => c.kind === "before_after").map((c) => c.code).join(", ") || "—"}) apne pehle 7 din ke hain, pehle/baad,
+          &quot;jura hua&quot;. Dhaaridar qatar = jis ka source abhi nahi (Play ke ANR aur crash version-wise: chhota naya table aur aap ki ijazat chahiye).
+        </p>
+      </Fold>
     </section>
   );
 }
@@ -515,16 +518,22 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
   const rec = recommendationWords(data);
   const balance = balanceWords(data);
   const red = s.kpis.filter((k) => k.status === "red");
+  const amber = s.kpis.filter((k) => k.status === "amber").length;
+  const thin = s.kpis.filter((k) => k.status === "thin").length;
+  const pending = s.kpis.filter((k) => k.status === "pending").length;
   const g1Id = win === "24h" ? "g1_24h" : "g1_7d";
-  const errorsRow = s.kpis.find((k) => k.id === "errors_seen");
+  const kpi = (id: string) => s.kpis.find((k) => k.id === id);
+  const errorsRow = kpi("errors_seen");
   const empty = s.balance.a === 0 && (errorsRow?.a?.n ?? 0) === 0;
+  const chip = sectionChip("running", s.recommendation, red.length > 0);
   return (
     <section className={cx("card", "sec", s.status === "broken" && "broken")} aria-labelledby="ri-sec">
       <div className={cx("secHead")}>
-        <div className={cx("secTop")}>
-          <div>
-            <h2 id="ri-sec">{`${nameA} bamuqabla ${nameB}`}</h2>
-            <div className={cx("facts")}>
+        <SectionTop
+          id="ri-sec"
+          title={`${nameA} bamuqabla ${nameB}`}
+          facts={
+            <>
               <span>
                 <Icon name="phone" />
                 Android
@@ -533,63 +542,33 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
                 <Icon name="cal" />
                 <b>{day(cur?.productionAt)}</b>
               </span>
-              <span>
+              <span title="haath se likha, jab tak Play se parhna nahi banta">
                 <Icon name="pencil" />
-                <b>{cur ? rolloutText(cur) : "—"}</b> (haath se likha)
+                <b>{cur ? rolloutText(cur) : "—"}</b>
               </span>
-              <span>
-                Badlav: <b>release overview</b> (support icon, paywall ka sawal, sync, ANR…)
+            </>
+          }
+          kind={{
+            label: s.comparison === "staged" ? "Staged rollout" : "Pehle / baad",
+            tone: s.comparison === "staged" ? "stage" : "assoc",
+            hint: `${comparisonWords(s.comparison)}. Release ka ek maqsad nahi, is liye Behtar/Bura nahi.`,
+          }}
+          chips={
+            <>
+              <VerdictChip chip={chip} />
+              <span className={cx("st", st.cls === "worse" ? "worse" : st.cls === "thin" ? "thin" : st.cls === "status-watch" ? "amber" : "plain")} title={st.small}>
+                <Icon name={st.icon} />
+                {`Hifazat: ${st.word.charAt(0) + st.word.slice(1).toLowerCase()}`}
               </span>
-            </div>
-          </div>
-          <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
-            <span className={cx("badge", st.cls)}>
-              <Icon name={st.icon} />
-              <span>
-                {st.word}
-                <small>{st.small}</small>
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className={cx("kinds")}>
-          <span className={cx("kind", s.comparison === "staged" ? "stage" : "assoc")}>
-            <Icon name={s.comparison === "staged" ? "users" : "cal"} />
-            {comparisonWords(s.comparison)}
-          </span>
-          <span className={cx("kind")}>
-            <Icon name="lock" />
-            Release ka ek maqsad nahi, is liye Behtar/Bura nahi
-          </span>
-        </div>
+            </>
+          }
+        />
         {balance && (
           <div className={cx("strip", "warn")}>
             <Icon name="warn" />
             <span>{balance}</span>
           </div>
         )}
-        <div className={cx("exp")}>
-          <p>
-            <span className={cx("k")}>Umeed</span>
-            <span>
-              <i className={cx("recon")}>(baad mein likhi, &quot;reconstructed&quot;: is se jeet ka daawa nahi ho sakta)</i> Hifazati aath number {s.previousName} se na
-              bigren; chaar maqsad (engagement, uninstall, retention, LTV) neeche na jayen; har feature ka apna number apne section mein.
-            </span>
-          </p>
-          <p>
-            <span className={cx("k")}>Nateeja</span>
-            <span>{resultLine(data, g1Id)}</span>
-          </p>
-        </div>
-        <div className={cx("reads")}>
-          <span className={cx("lab")}>Parhne ki tareekhein</span>
-          {s.readDates.map((d) => (
-            <span key={d.label} className={cx("rdChip", d.state)}>
-              <Icon name={d.state === "done" ? "check" : d.state === "now" ? "clock" : "cal"} />
-              {`${d.label === "24h" ? "24 ghante" : d.label === "7d" ? "din 7" : "din 30"} · ${d.state === "now" ? "aaj" : day(d.at)}`}
-            </span>
-          ))}
-        </div>
         {red.map((k) => (
           <div key={k.id} className={cx("strip", "bad")}>
             <Icon name="x" />
@@ -600,20 +579,12 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
             </span>
           </div>
         ))}
-        {rec && (
+        {rec && rec.tone !== "neu" && (
           <div className={cx("strip", rec.tone)}>
-            <Icon name={rec.tone === "bad" ? "x" : rec.tone === "warn" ? "warn" : "info"} />
+            <Icon name={rec.tone === "bad" ? "x" : "warn"} />
             <span>
               <b className={cx("t")}>{rec.title}</b>
               {rec.body}
-            </span>
-          </div>
-        )}
-        {!rec && (
-          <div className={cx("strip", "neu")}>
-            <Icon name="info" />
-            <span>
-              <b className={cx("t")}>Sifarish abhi nahi.</b> Sifarish sirf parhne ki tareekhon par (24 ghante, din 7, din 30); beech mein sirf number.
             </span>
           </div>
         )}
@@ -629,27 +600,94 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
           </div>
         ) : (
           <>
+            <ArmKey a={nameA} b={nameB} />
+            <div className={cx("cnts")}>
+              <CountChip n={red.length} label="toota" tone={red.length ? "bad" : "plain"} />
+              <CountChip n={amber} label="dekhte rahein" tone={amber ? "warn" : "plain"} />
+              <CountChip n={thin} label="data kam" tone="thin" />
+              <CountChip n={pending} label="source baqi (Play)" tone="thin" />
+            </div>
+            <TileGrid>
+              {kpi(g1Id) && <KpiTile hero k={kpi(g1Id)!} target="Umeed: koi hifazati number na bigre" />}
+              {kpi("return_2_7") && <KpiTile k={kpi("return_2_7")!} />}
+              {kpi("ad_phone_day") && <KpiTile k={kpi("ad_phone_day")!} />}
+              {kpi("errors_seen") && <KpiTile k={kpi("errors_seen")!} />}
+              {kpi("splash_pass") && <KpiTile k={kpi("splash_pass")!} />}
+            </TileGrid>
             <div className={cx("charts")}>
-              <BalanceChart b={s.balance} nameA={nameA} nameB={nameB} />
               <FunnelChart ladder={s.ladder} nameA={nameA} nameB={nameB} />
-            </div>
-            <KpiTable kpis={s.kpis} nameA={nameA} nameB={nameB} />
-            <div className={cx("charts")}>
               <CohortChart points={s.retentionCurve} nameA={nameA} nameB={nameB} />
-              <DailyChart points={s.daily} nameA={nameA} nameB={nameB} releaseDay={cur?.productionAt ?? null} />
             </div>
-            <Segments data={data} nameA={nameA} nameB={nameB} />
           </>
         )}
-        <div className={cx("foot")}>
-          <b>Hudood (jo naapa nahi ja sakta):</b>
-          <ul>
-            <li>Play ke ANR, crash aur uninstall version-wise: source baqi (chhota naya table aur aap ki ijazat). Uninstall ki jagah andaza: &quot;aaye aur 14 din mein phir nahi aaye&quot;.</li>
-            <li>Ad ki kamai hamare apne ad_impression_value se; AdMob ki apni kamai abhi nahi milai.</li>
-            <li>Premium ke kharidar bohat kam: paywall aur LTV ka premium hissa mahino &quot;data kam&quot; rahega.</li>
-            <li>Staged rollout mein Play chunta hai kis ko naya build mile: &quot;jura hua (mazboot)&quot;, &quot;is ne kiya&quot; nahi.</li>
-          </ul>
+        <div className={cx("reads")}>
+          <span className={cx("lab")}>Parhne ki tareekhein</span>
+          {s.readDates.map((d) => (
+            <span key={d.label} className={cx("rdChip", d.state)}>
+              <Icon name={d.state === "done" ? "check" : d.state === "now" ? "clock" : "cal"} />
+              {`${d.label === "24h" ? "24 ghante" : d.label === "7d" ? "din 7" : "din 30"} · ${d.state === "now" ? "aaj" : day(d.at)}`}
+            </span>
+          ))}
         </div>
+        <Fold hint="declared umeed, nateeja, har KPI, ginti, hudood">
+          <div className={cx("facts")}>
+            <span>
+              Badlav: <b>release overview</b> (support icon, paywall ka sawal, sync, ANR…)
+            </span>
+            <span>{comparisonWords(s.comparison)}</span>
+            <span>Release ka ek maqsad nahi, is liye Behtar/Bura nahi</span>
+            <span>{`${st.word} · ${st.small}`}</span>
+          </div>
+          <div className={cx("exp")}>
+            <p>
+              <span className={cx("k")}>Umeed</span>
+              <span>
+                <i className={cx("recon")}>(baad mein likhi, &quot;reconstructed&quot;: is se jeet ka daawa nahi ho sakta)</i> Hifazati aath number {s.previousName} se na
+                bigren; chaar maqsad (engagement, uninstall, retention, LTV) neeche na jayen; har feature ka apna number apne section mein.
+              </span>
+            </p>
+            <p>
+              <span className={cx("k")}>Nateeja</span>
+              <span>{resultLine(data, g1Id)}</span>
+            </p>
+          </div>
+          {rec && rec.tone === "neu" && (
+            <div className={cx("strip", "neu")}>
+              <Icon name="info" />
+              <span>
+                <b className={cx("t")}>{rec.title}</b>
+                {rec.body}
+              </span>
+            </div>
+          )}
+          {!rec && (
+            <div className={cx("strip", "neu")}>
+              <Icon name="info" />
+              <span>
+                <b className={cx("t")}>Sifarish abhi nahi.</b> Sifarish sirf parhne ki tareekhon par (24 ghante, din 7, din 30); beech mein sirf number.
+              </span>
+            </div>
+          )}
+          {!empty && (
+            <>
+              <div className={cx("charts")}>
+                <BalanceChart b={s.balance} nameA={nameA} nameB={nameB} />
+                <DailyChart points={s.daily} nameA={nameA} nameB={nameB} releaseDay={cur?.productionAt ?? null} />
+              </div>
+              <KpiTable kpis={s.kpis} nameA={nameA} nameB={nameB} />
+              <Segments data={data} nameA={nameA} nameB={nameB} />
+            </>
+          )}
+          <div className={cx("foot")}>
+            <b>Hudood (jo naapa nahi ja sakta):</b>
+            <ul>
+              <li>Play ke ANR, crash aur uninstall version-wise: source baqi (chhota naya table aur aap ki ijazat). Uninstall ki jagah andaza: &quot;aaye aur 14 din mein phir nahi aaye&quot;.</li>
+              <li>Ad ki kamai hamare apne ad_impression_value se; AdMob ki apni kamai abhi nahi milai.</li>
+              <li>Premium ke kharidar bohat kam: paywall aur LTV ka premium hissa mahino &quot;data kam&quot; rahega.</li>
+              <li>Staged rollout mein Play chunta hai kis ko naya build mile: &quot;jura hua (mazboot)&quot;, &quot;is ne kiya&quot; nahi.</li>
+            </ul>
+          </div>
+        </Fold>
       </div>
     </section>
   );
@@ -762,28 +800,38 @@ function OtherSections() {
       <h2 id="ri-other" className={cx("lab")}>
         Baqi sections (1.5.3 ke neeche)
       </h2>
-      <div className={cx("cols")}>
+      <div className={cx("otherChips")}>
         {OTHER.map((c) => (
-          <div key={c.name} className={cx("col", c.state === "waits" && "dashed")}>
-            <div>
-              <h3>
-                {c.name} <small>{c.rel}</small>
-              </h3>
-              <p>{c.why}</p>
-            </div>
-            <div>{chip(c.state)}</div>
-            <div className={cx("will")}>
-              <span>
-                <b>Kholne par:</b> {c.will}
-              </span>
-              <span>
-                <b>Muqabla:</b> {c.cmp}
-              </span>
-            </div>
-          </div>
+          <span key={c.name} className={cx("pill2")}>
+            {c.name}
+            <small className={cx("mut")}>{c.rel}</small>
+            {chip(c.state)}
+          </span>
         ))}
       </div>
+      <Fold title="Kholne par kya milega" hint="har baqi section ka maqsad aur muqabla">
+        <div className={cx("cols")}>
+          {OTHER.map((c) => (
+            <div key={c.name} className={cx("col", c.state === "waits" && "dashed")}>
+              <div>
+                <h3>
+                  {c.name} <small>{c.rel}</small>
+                </h3>
+                <p>{c.why}</p>
+              </div>
+              <div>{chip(c.state)}</div>
+              <div className={cx("will")}>
+                <span>
+                  <b>Kholne par:</b> {c.will}
+                </span>
+                <span>
+                  <b>Muqabla:</b> {c.cmp}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Fold>
     </section>
   );
 }
-

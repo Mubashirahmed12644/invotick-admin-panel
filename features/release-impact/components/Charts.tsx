@@ -13,15 +13,19 @@ const lin = (d0: number, d1: number, r0: number, r1: number) => (v: number) => r
 const MUTED = { fill: "var(--muted)", fontSize: 11 };
 
 function Figure(p: { title: string; idea: string; children: ReactNode; legend?: ReactNode; note?: string; table?: ReactNode }) {
+  // The chart speaks first; the question it answers and its small print sit one tap away (owner, 2026-12-01: too texty).
   return (
     <figure className={cx("cc")}>
       <header>
         <h4>{p.title}</h4>
       </header>
-      <div className={cx("idea")}>{p.idea}</div>
       {p.children}
       {p.legend}
-      {p.note && <div className={cx("idea")}>{p.note}</div>}
+      <details className={cx("how")}>
+        <summary>Graph kaise parhein</summary>
+        <div className={cx("idea")}>{p.idea}</div>
+        {p.note && <div className={cx("idea")}>{p.note}</div>}
+      </details>
       {p.table}
     </figure>
   );
@@ -47,8 +51,8 @@ function TableView({ head, rows }: { head: string[]; rows: (string | number)[][]
       <table>
         <thead>
           <tr>
-            {head.map((h) => (
-              <th key={h}>{h}</th>
+            {head.map((h, i) => (
+              <th key={`${i}-${h}`}>{h}</th>
             ))}
           </tr>
         </thead>

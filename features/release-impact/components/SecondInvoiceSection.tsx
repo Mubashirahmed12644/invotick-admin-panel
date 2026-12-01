@@ -13,6 +13,7 @@ import {
   pct,
   recommendationWords,
   rowWords,
+  sectionChip,
   secondInvoiceResult,
   secondInvoiceRowWords,
   unavailableText,
@@ -21,6 +22,7 @@ import {
 import { CohortChart, FunnelChart } from "./Charts";
 import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
+import { ArmKey, Fold, KpiTile, SectionTop, StatePill, TileGrid, VerdictChip } from "./Visual";
 
 type Load = { rk: string; kind: "ok"; data: SecondInvoiceResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
@@ -62,62 +64,42 @@ export default function SecondInvoiceSection({ range, onFail }: { range: RangeCh
 
   const data = current?.kind === "ok" ? current.data : null;
   const badge = SECOND_INVOICE_BADGE[data?.verdict.badge ?? "not_started"];
+  const running = data && data.state === "running" ? data : null;
+  const chip = data ? sectionChip(data.state, data.recommendation, data.verdict.breached.length > 0) : null;
+  const rec = running ? recommendationWords({ section: { recommendation: running.recommendation, kpis: running.kpis, currentName: "1.5.4" } } as never) : null;
+  const kpi = (id: string) => running?.kpis.find((k) => k.id === id);
 
   return (
     <section className={cx("card", "sec", data?.verdict.badge === "worse" && "broken")} aria-labelledby="ri-second">
       <div className={cx("secHead")}>
-        <div className={cx("secTop")}>
-          <div>
-            <h2 id="ri-second">Doosri invoice: teen nudge, ek holdout</h2>
-            <div className={cx("facts")}>
+        <SectionTop
+          id="ri-second"
+          title="Doosri invoice: teen nudge, ek holdout"
+          facts={
+            <>
               <span>
                 <Icon name="phone" />
-                Android (C sirf Android; A aur B iOS par bhi)
+                Android
               </span>
               <span>
                 <Icon name="cal" />
                 <b>1.5.4</b> (118) · 21 Oct · 99 %
               </span>
-              {data && (
-                <span>
-                  {`${day(data.range.from)} – ${day(data.range.to)}`}
-                </span>
-              )}
-              <span>
-                Badlav: <b>Next step card (A), Repeat (B), unpaid reminder (C)</b>
-              </span>
-            </div>
-          </div>
-          <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
-            <span className={cx("badge", badge.cls)}>
-              <Icon name={badge.icon === "eq" ? "info" : badge.icon} />
-              <span>
-                {badge.word}
-                <small>{data ? (data.state === "not_started" ? badge.small : `${badge.small} · primary se`) : "hisaab ho raha hai"}</small>
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className={cx("kinds")}>
-          <span className={cx("kind", "rand")}>
-            <Icon name="users" />
-            Random: hamare apne guroh (nudges_holdout_percent, code mein 20)
-          </span>
-        </div>
-        <div className={cx("exp")}>
-          <p>
-            <span className={cx("k")}>Umeed</span>
-            <span>
-              Declared (0227): 7 din mein doosri invoice 14.2 % se +4 pt (18.2 %); koi hifazati number na bigre; do invoice ka ek number 0; chaar maqsad neeche
-              na jayen.
-            </span>
-          </p>
-          <p>
-            <span className={cx("k")}>Nateeja</span>
-            <span>{data ? secondInvoiceResult(data) : "—"}</span>
-          </p>
-        </div>
-        {data && data.state === "running" && <Plan data={data} />}
+              {data && <span>{`${day(data.range.from)} – ${day(data.range.to)}`}</span>}
+            </>
+          }
+          kind={{ label: "Random guroh", tone: "rand", hint: "Random: hamare apne guroh (nudges_holdout_percent, code mein 20)" }}
+          chips={
+            chip ? (
+              <>
+                <VerdictChip chip={chip} />
+                {running && <StatePill cls={badge.cls} word={badge.word} />}
+              </>
+            ) : (
+              <span className={cx("st", "thin")}>hisaab ho raha hai</span>
+            )
+          }
+        />
         {data?.verdict.breached.map((id) => (
           <div key={id} className={cx("strip", "bad")}>
             <Icon name="x" />
@@ -130,7 +112,15 @@ export default function SecondInvoiceSection({ range, onFail }: { range: RangeCh
             </span>
           </div>
         ))}
-        {data && data.state === "running" && <Recommendation data={data} />}
+        {rec && rec.tone !== "neu" && (
+          <div className={cx("strip", rec.tone)}>
+            <Icon name={rec.tone === "bad" ? "x" : "warn"} />
+            <span>
+              <b className={cx("t")}>{rec.title}</b>
+              {rec.body}
+            </span>
+          </div>
+        )}
       </div>
       <div className={cx("secBody")}>
         {!current && (
@@ -155,17 +145,31 @@ export default function SecondInvoiceSection({ range, onFail }: { range: RangeCh
           </div>
         )}
         {data && data.state === "not_started" && <NotStarted data={data} />}
-        {data && data.state === "running" && <Running data={data} />}
-        <div className={cx("foot")}>
-          <b>Switch jo toot par naam hote hain:</b> <code>next_step_card_enabled</code>, <code>repeat_action_enabled</code>, <code>unpaid_reminder_enabled</code>,{" "}
-          <code>nudges_holdout_percent</code>. Holdout ka code-default test ki value (20) hai, 0 nahi.
-          <ul>
-            <li>Reminder se payment aayi ya nahi ye naapa nahi ja sakta: sirf khud darj ki gayi payment dikhti hai.</li>
-            <li>Ek bundle: teeno mein se kaunsa kaam aaya, ye primary nahi batata; har nudge ke qadam neeche alag dikhte hain.</li>
-            <li>Pehli invoice = 90 din ki look-back mein phone ki pehli invoice. Jin phones ko guroh nahi mila, wo alag gine jaate hain, kisi taraf nahi.</li>
-            <li>Play ka uninstall: source baqi; uski jagah andaza &quot;pehli invoice ke baad 14 din mein phir nahi aaye&quot;.</li>
-          </ul>
-        </div>
+        {running && (
+          <>
+            {running.offArmNudgePhones > 0 && (
+              <div className={cx("strip", "warn")}>
+                <Icon name="warn" />
+                <span>
+                  <b className={cx("t")}>{`Control ke ${fmt(running.offArmNudgePhones)} phone ne nudge dekha.`}</b>
+                  Control mein nudge nahi dikhna chahiye: app ka guroh check karein. Ye phone dono taraf ke hisaab mein waise hi gine gaye.
+                </span>
+              </div>
+            )}
+            <ArmKey a={`${ON} · ${fmt(running.holdout.on)} phones`} b={`${OFF} · ${fmt(running.holdout.off)} phones`} />
+            <TileGrid>
+              {kpi("second_7d") && <KpiTile hero k={kpi("second_7d")!} wordsFor={secondInvoiceRowWords} target="Umeed: 14.2 % se +4 pt (18.2 %)" />}
+              {kpi("second_7d_sharers") && <KpiTile k={kpi("second_7d_sharers")!} wordsFor={secondInvoiceRowWords} />}
+              {kpi("first_share_24h") && <KpiTile k={kpi("first_share_24h")!} wordsFor={secondInvoiceRowWords} />}
+              {kpi("duplicate_number") && <KpiTile k={kpi("duplicate_number")!} wordsFor={secondInvoiceRowWords} target="Target 0" />}
+              {kpi("ad_phone_day") && <KpiTile k={kpi("ad_phone_day")!} wordsFor={secondInvoiceRowWords} />}
+            </TileGrid>
+            <Charts data={running} />
+          </>
+        )}
+        <Fold hint="declared umeed, nateeja, har KPI, ginti, switch">
+          <FoldText data={data} running={running} rec={rec} />
+        </Fold>
       </div>
     </section>
   );
@@ -210,8 +214,148 @@ function Plan({ data }: { data: SecondInvoiceResponse }) {
   );
 }
 
-function Recommendation({ data }: { data: SecondInvoiceResponse }) {
-  const rec = recommendationWords({ section: { recommendation: data.recommendation, kpis: data.kpis, currentName: "1.5.4" } } as never);
+function Charts({ data }: { data: SecondInvoiceResponse }) {
+  const ladder = {
+    firstOpensA: data.funnel.firstInvoiceOn,
+    firstOpensB: data.funnel.firstInvoiceOff,
+    steps: data.funnel.steps.map((s) => ({ key: s.key, a: s.on, b: s.off })),
+  };
+  const curve = data.curve.map((p) => ({ day: p.day, a: p.on, b: p.off }));
+  return (
+    <div className={cx("charts")}>
+      <FunnelChart
+        ladder={ladder as never}
+        nameA={ON}
+        nameB={OFF}
+        text={{
+          title: "Pehli invoice se doosri invoice tak",
+          idea: "Sawal: nudge ne doosri invoice badhayi? Dono guroh saath saath, whisker = 95 % hadd.",
+          note: "Sirf wo phone jin ke 7 din poore hue. Holdout random hai.",
+          empty: "Abhi kisi phone ke 7 din poore nahi hue.",
+        }}
+      />
+      <CohortChart
+        points={curve}
+        nameA={ON}
+        nameB={OFF}
+        text={{
+          title: "Doosri invoice kab bani (pehli invoice ke baad)",
+          idea: "Sawal: kitne phone ne doosri invoice bana li, din ba din? Shaded patti = 95 % hadd.",
+          note: "Din 1, din 7 par parha jata hai.",
+          empty: "Abhi kisi phone ke 7 din poore nahi hue.",
+        }}
+      />
+    </div>
+  );
+}
+
+/** Everything the section printed before the glance layer: the declared expectation, the plan, every KPI row, the steps, the small print. */
+function FoldText({ data, running, rec }: { data: SecondInvoiceResponse | null; running: SecondInvoiceResponse | null; rec: ReturnType<typeof recommendationWords> }) {
+  const on = running?.shareToSecond.on;
+  const off = running?.shareToSecond.off;
+  const maxH = Math.max(1, on?.p75 ?? 0, off?.p75 ?? 0);
+  return (
+    <>
+      <div className={cx("facts")}>
+        <span>Android (C sirf Android; A aur B iOS par bhi)</span>
+        <span>
+          Badlav: <b>Next step card (A), Repeat (B), unpaid reminder (C)</b>
+        </span>
+        <span>Random: hamare apne guroh (nudges_holdout_percent, code mein 20)</span>
+        {data && <span>{data.state === "not_started" ? "is waqt mein koi guroh nahi" : `${SECOND_INVOICE_BADGE[data.verdict.badge].small} · primary se`}</span>}
+      </div>
+      <div className={cx("exp")}>
+        <p>
+          <span className={cx("k")}>Umeed</span>
+          <span>
+            Declared (0227): 7 din mein doosri invoice 14.2 % se +4 pt (18.2 %); koi hifazati number na bigre; do invoice ka ek number 0; chaar maqsad neeche na
+            jayen.
+          </span>
+        </p>
+        <p>
+          <span className={cx("k")}>Nateeja</span>
+          <span>{data ? secondInvoiceResult(data) : "—"}</span>
+        </p>
+      </div>
+      {running && <Plan data={running} />}
+      {running && <FoldRecommendation rec={rec} />}
+      {running && (
+        <>
+          <KpiTable kpis={running.kpis} nameA={ON} nameB={OFF} wordsFor={secondInvoiceRowWords} subFor={(g) => (g === "g1" ? "pehli invoice ke baad" : undefined)} />
+          <div className={cx("charts")}>
+            <figure className={cx("cc")}>
+              <header>
+                <h4>Har nudge ke qadam (sirf nudge wale guroh)</h4>
+              </header>
+              <div className={cx("idea")}>Kaun sa hissa kaam kar raha hai, ye yahan dikhta hai; primary ka nateeja is se nahi badalta. Har qatar mein ginti.</div>
+              <table className={cx("tbl")}>
+                <tbody>
+                  {running.mechanism.map((m) => (
+                    <tr key={m.key}>
+                      <th scope="row">{`${MECHANISM_WORDS[m.key]?.nudge ?? ""} · ${MECHANISM_WORDS[m.key]?.name ?? m.key}`}</th>
+                      <td>
+                        <span className={cx("v")}>{m.n > 0 ? pct((m.x / m.n) * 100, 0) : "—"}</span>
+                        <span className={cx("nn")}>{`${fmt(m.x)} / ${fmt(m.n)}`}</span>
+                      </td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row">Copy jis mein raqam nahi badli</th>
+                    <td>
+                      <span className={cx("v")}>{running.repeatAmountsUnchanged.n > 0 ? pct((running.repeatAmountsUnchanged.x / running.repeatAmountsUnchanged.n) * 100, 0) : "—"}</span>
+                      <span className={cx("nn")}>{`${fmt(running.repeatAmountsUnchanged.x)} / ${fmt(running.repeatAmountsUnchanged.n)} · sirf dekha jata hai, maqsad nahi`}</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </figure>
+            <figure className={cx("cc")}>
+              <header>
+                <h4>Qadamon ke beech waqt</h4>
+              </header>
+              <div className={cx("idea")}>Pehle share se doosri invoice tak, ghante: median aur p75, dono guroh. Sirf dekhne ke liye.</div>
+              {[
+                ["Nudge ke saath · median", on?.median, "var(--arm-a)", on?.n],
+                ["Bina nudge · median", off?.median, "var(--arm-b)", off?.n],
+                ["Nudge ke saath · p75", on?.p75, "var(--arm-a)", on?.n],
+                ["Bina nudge · p75", off?.p75, "var(--arm-b)", off?.n],
+              ].map(([label, v, c, n]) => (
+                <div key={label as string} className={cx("pbar")}>
+                  <span>{label as string}</span>
+                  <span className={cx("tr")}>
+                    <i style={{ width: `${v == null ? 0 : Math.round(((v as number) / maxH) * 100)}%`, background: c as string }} />
+                  </span>
+                  <span className={cx("num")}>
+                    <b>{v == null ? "—" : `${v} ghante`}</b> <span className={cx("mut")}>{`n ${fmt(n as number)}`}</span>
+                  </span>
+                </div>
+              ))}
+            </figure>
+          </div>
+          <p className={cx("small", "mut")}>
+            {`Holdout ki value kahan se aayi: ${Object.entries(running.holdout.percentSources)
+              .map(([k, v]) => `${k} ${fmt(v)}`)
+              .join(" · ")}. Guroh ka hissa: ${Object.entries(running.holdout.holdoutPercents)
+              .map(([k, v]) => `${k} % par ${fmt(v)}`)
+              .join(" · ")}. ${rowWords("second_7d").mean}.`}
+          </p>
+        </>
+      )}
+      <div className={cx("foot")}>
+        <b>Switch jo toot par naam hote hain:</b> <code>next_step_card_enabled</code>, <code>repeat_action_enabled</code>, <code>unpaid_reminder_enabled</code>,{" "}
+        <code>nudges_holdout_percent</code>. Holdout ka code-default test ki value (20) hai, 0 nahi.
+        <ul>
+          <li>Reminder se payment aayi ya nahi ye naapa nahi ja sakta: sirf khud darj ki gayi payment dikhti hai.</li>
+          <li>Ek bundle: teeno mein se kaunsa kaam aaya, ye primary nahi batata; har nudge ke qadam neeche alag dikhte hain.</li>
+          <li>Pehli invoice = 90 din ki look-back mein phone ki pehli invoice. Jin phones ko guroh nahi mila, wo alag gine jaate hain, kisi taraf nahi.</li>
+          <li>Play ka uninstall: source baqi; uski jagah andaza &quot;pehli invoice ke baad 14 din mein phir nahi aaye&quot;.</li>
+        </ul>
+      </div>
+    </>
+  );
+}
+
+function FoldRecommendation({ rec }: { rec: ReturnType<typeof recommendationWords> }) {
   if (!rec) {
     return (
       <div className={cx("strip", "neu")}>
@@ -222,122 +366,14 @@ function Recommendation({ data }: { data: SecondInvoiceResponse }) {
       </div>
     );
   }
+  if (rec.tone !== "neu") return null; // already shown above the numbers
   return (
     <div className={cx("strip", rec.tone)}>
-      <Icon name={rec.tone === "bad" ? "x" : rec.tone === "warn" ? "warn" : "info"} />
+      <Icon name="info" />
       <span>
         <b className={cx("t")}>{rec.title}</b>
         {rec.body}
       </span>
     </div>
-  );
-}
-
-function Running({ data }: { data: SecondInvoiceResponse }) {
-  const ladder = {
-    firstOpensA: data.funnel.firstInvoiceOn,
-    firstOpensB: data.funnel.firstInvoiceOff,
-    steps: data.funnel.steps.map((s) => ({ key: s.key, a: s.on, b: s.off })),
-  };
-  const curve = data.curve.map((p) => ({ day: p.day, a: p.on, b: p.off }));
-  const on = data.shareToSecond.on;
-  const off = data.shareToSecond.off;
-  const maxH = Math.max(1, on.p75 ?? 0, off.p75 ?? 0);
-  return (
-    <>
-      {data.offArmNudgePhones > 0 && (
-        <div className={cx("strip", "warn")}>
-          <Icon name="warn" />
-          <span>
-            <b className={cx("t")}>{`Control ke ${fmt(data.offArmNudgePhones)} phone ne nudge dekha.`}</b>
-            Control mein nudge nahi dikhna chahiye: app ka guroh check karein. Ye phone dono taraf ke hisaab mein waise hi gine gaye.
-          </span>
-        </div>
-      )}
-      <div className={cx("charts")}>
-        <FunnelChart
-          ladder={ladder as never}
-          nameA={ON}
-          nameB={OFF}
-          text={{
-            title: "Pehli invoice se doosri invoice tak",
-            idea: "Sawal: nudge ne doosri invoice badhayi? Dono guroh saath saath, whisker = 95 % hadd.",
-            note: "Sirf wo phone jin ke 7 din poore hue. Holdout random hai.",
-            empty: "Abhi kisi phone ke 7 din poore nahi hue.",
-          }}
-        />
-        <CohortChart
-          points={curve}
-          nameA={ON}
-          nameB={OFF}
-          text={{
-            title: "Doosri invoice kab bani (pehli invoice ke baad)",
-            idea: "Sawal: kitne phone ne doosri invoice bana li, din ba din? Shaded patti = 95 % hadd.",
-            note: "Din 1, din 7 par parha jata hai.",
-            empty: "Abhi kisi phone ke 7 din poore nahi hue.",
-          }}
-        />
-      </div>
-      <KpiTable kpis={data.kpis} nameA={ON} nameB={OFF} wordsFor={secondInvoiceRowWords} subFor={(g) => (g === "g1" ? "pehli invoice ke baad" : undefined)} />
-      <div className={cx("charts")}>
-        <figure className={cx("cc")}>
-          <header>
-            <h4>Har nudge ke qadam (sirf nudge wale guroh)</h4>
-          </header>
-          <div className={cx("idea")}>Kaun sa hissa kaam kar raha hai, ye yahan dikhta hai; primary ka nateeja is se nahi badalta. Har qatar mein ginti.</div>
-          <table className={cx("tbl")}>
-            <tbody>
-              {data.mechanism.map((m) => (
-                <tr key={m.key}>
-                  <th scope="row">
-                    {`${MECHANISM_WORDS[m.key]?.nudge ?? ""} · ${MECHANISM_WORDS[m.key]?.name ?? m.key}`}
-                  </th>
-                  <td>
-                    <span className={cx("v")}>{m.n > 0 ? pct((m.x / m.n) * 100, 0) : "—"}</span>
-                    <span className={cx("nn")}>{`${fmt(m.x)} / ${fmt(m.n)}`}</span>
-                  </td>
-                </tr>
-              ))}
-              <tr>
-                <th scope="row">Copy jis mein raqam nahi badli</th>
-                <td>
-                  <span className={cx("v")}>{data.repeatAmountsUnchanged.n > 0 ? pct((data.repeatAmountsUnchanged.x / data.repeatAmountsUnchanged.n) * 100, 0) : "—"}</span>
-                  <span className={cx("nn")}>{`${fmt(data.repeatAmountsUnchanged.x)} / ${fmt(data.repeatAmountsUnchanged.n)} · sirf dekha jata hai, maqsad nahi`}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </figure>
-        <figure className={cx("cc")}>
-          <header>
-            <h4>Qadamon ke beech waqt</h4>
-          </header>
-          <div className={cx("idea")}>Pehle share se doosri invoice tak, ghante: median aur p75, dono guroh. Sirf dekhne ke liye.</div>
-          {[
-            ["Nudge ke saath · median", on.median, "var(--arm-a)", on.n],
-            ["Bina nudge · median", off.median, "var(--arm-b)", off.n],
-            ["Nudge ke saath · p75", on.p75, "var(--arm-a)", on.n],
-            ["Bina nudge · p75", off.p75, "var(--arm-b)", off.n],
-          ].map(([label, v, c, n]) => (
-            <div key={label as string} className={cx("pbar")}>
-              <span>{label as string}</span>
-              <span className={cx("tr")}>
-                <i style={{ width: `${v == null ? 0 : Math.round(((v as number) / maxH) * 100)}%`, background: c as string }} />
-              </span>
-              <span className={cx("num")}>
-                <b>{v == null ? "—" : `${v} ghante`}</b> <span className={cx("mut")}>{`n ${fmt(n as number)}`}</span>
-              </span>
-            </div>
-          ))}
-        </figure>
-      </div>
-      <p className={cx("small", "mut")}>
-        {`Holdout ki value kahan se aayi: ${Object.entries(data.holdout.percentSources)
-          .map(([k, v]) => `${k} ${fmt(v)}`)
-          .join(" · ")}. Guroh ka hissa: ${Object.entries(data.holdout.holdoutPercents)
-          .map(([k, v]) => `${k} % par ${fmt(v)}`)
-          .join(" · ")}. ${rowWords("second_7d").mean}.`}
-      </p>
-    </>
   );
 }
