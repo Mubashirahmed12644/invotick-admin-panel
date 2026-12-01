@@ -53,6 +53,54 @@ export const TEST_WORDS: Record<string, TestWords> = {
     a: { long: "A · 4 second", short: "4 sec", who: "4 second wale" },
     b: { long: "B · 6 second (aaj)", short: "6 sec", who: "6 second wale" },
   },
+  first_forms: {
+    name: "Pehli invoice ka naya raasta",
+    ask: "Naye raaste se zyada ASLI invoice?",
+    question:
+      "Sawal: kya naye phone ko pehli invoice ka naya raasta (tabs ya seedha card) dikhane se zyada log ASLI invoice banate hain (naya raasta ya aaj ke teen sheets)?",
+    a: { long: "A · naya raasta", short: "Naya raasta", who: "naye raaste wale" },
+    b: { long: "B · aaj ke sheets", short: "Aaj ka", who: "aaj wale" },
+  },
+  first_post: {
+    name: "Invoice poori hone ke baad preview",
+    ask: "Seedha preview dikhane se zyada ASLI invoice?",
+    question:
+      "Sawal: kya invoice poori hote hi preview khud khol dene se zyada log ASLI invoice banate hain (preview pehle ya aaj ki screen)?",
+    a: { long: "A · preview pehle", short: "Preview pehle", who: "preview wale" },
+    b: { long: "B · aaj jaisa", short: "Aaj jaisa", who: "aaj wale" },
+  },
+  first_gate: {
+    name: "Save ka ad ya premium dialog",
+    ask: "Dialog save ke baad: zyada ASLI invoice?",
+    question:
+      "Sawal: kya pehli invoice par ad ya premium ka dialog save se pehle ke bajaye save ke baad dikhane se zyada log ASLI invoice banate hain, aur ad ki kamai par kya asar padta hai?",
+    a: { long: "A · dialog save ke baad", short: "Baad mein", who: "baad wale" },
+    b: { long: "B · dialog save se pehle (aaj)", short: "Pehle", who: "pehle wale" },
+  },
+  nudges: {
+    name: "Doosri invoice ke nudges",
+    ask: "Nudges se zyada doosri invoice?",
+    question:
+      "Sawal: kya teen nudges (agla qadam card, dobara banayein, baqaya yaad dihani) dikhane se zyada log doosri invoice banate hain (nudges ke saath ya bina)? Natija Release Impact page par hai, yahan sirf baant dikhti hai.",
+    a: { long: "A · nudges ke saath", short: "Nudges", who: "nudges wale" },
+    b: { long: "B · bina nudges", short: "Bina nudges", who: "bina nudges wale" },
+  },
+  signup_invite: {
+    name: "Sign-up ki dawat",
+    ask: "Dawat se zyada sign-up?",
+    question:
+      "Sawal: kya jis guest ne kaam kamaya (share, payment ya wapsi) usay sign-up ki dawat dene se zyada log sign-up karte hain (dawat ke saath ya bina)? Natija Release Impact page par hai, yahan sirf baant dikhti hai.",
+    a: { long: "A · dawat ke saath", short: "Dawat", who: "dawat wale" },
+    b: { long: "B · bina dawat", short: "Bina dawat", who: "bina dawat wale" },
+  },
+  ledger_design: {
+    name: "Khata (ledger) ki nayi shakal",
+    ask: "Nayi shakal se behtar nateeja?",
+    question:
+      "Sawal: kya khata (ledger) ki nayi shakal dikhane se log behtar kaam karte hain (nayi shakal ya purani)? Abhi iska switch band hai, is liye koi phone nahi baanta gaya.",
+    a: { long: "A · nayi shakal", short: "Nayi", who: "nayi shakal wale" },
+    b: { long: "B · purani shakal", short: "Purani", who: "purani wale" },
+  },
 };
 
 export function testWords(id: string): TestWords {
@@ -268,7 +316,9 @@ export function moreLine(t: AbTest, now: Date = new Date()): string {
         ? "Shuru hone ke baad har phone 7 din tak dekha jayega."
         : "Shuru hone ke baad har naya phone 7 din tak dekha jayega.";
     case "metrics_not_built":
-      return "Is ke numbers ads ke hisaab ke saath tay honge, phir yahan dikhenge.";
+      return t.touchesAds
+        ? "Is ke numbers ads ke hisaab ke saath tay honge, phir yahan dikhenge."
+        : "Is ka natija Release Impact page par parha jata hai; yahan sirf baant dikhti hai.";
     case "diff_too_small":
       return "Farq itna chhota hai ke is raftaar par saalon lagenge.";
     case "no_new_phones":

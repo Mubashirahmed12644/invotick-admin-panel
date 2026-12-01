@@ -145,6 +145,20 @@ eq('count and percent together', countPct(prop(3811, 454)), '454 / 3,811 phone =
 eq('difference in words', [diffWords(4.4, 'Tour'), diffWords(-2.6, 'Tour'), diffWords(0, 'Tour'), diffWords(null, 'Tour')],
   ['Tour 4.4 points zyada', 'Tour 2.6 points kam', 'bilkul barabar', '—']);
 eq('every card has a question', ['tour', 'ui_fr', 'ui_translated', 'splash_wait'].every((id) => testWords(id).question.startsWith('Sawal: ')), true);
+const TEN = ['tour', 'ui_fr', 'ui_translated', 'splash_wait', 'first_forms', 'first_post', 'first_gate', 'nudges', 'signup_invite', 'ledger_design'];
+eq('every test the backend lists has its own words (2026-12-01: six tests ran with none)', TEN.every((id) => {
+  const w = testWords(id);
+  return w.name !== id && w.question.startsWith('Sawal: ') && w.ask.length > 0 && w.ask.length <= 48 && w.a.short !== 'A' && w.b.short !== 'B';
+}), true);
+const nudges = base({
+  id: 'nudges', status: 'RUNNING', touchesAds: false, newInstallsOnly: false, metricsBuilt: false,
+  arms: [arm('A', 'on', 14, 0.7), arm('B', 'off', 6, 0.3)], metrics: [],
+  verdict: { state: 'NOT_ENOUGH_DATA', direction: null, basis: 'metrics_not_built', moreDays: null, moreDaysReason: 'metrics_not_built', neededPerArm: null, daysBasis: null, perDayA: 0, perDayB: 0 },
+});
+eq('a test without an outcome set that does not touch ads never talks about ads',
+  [moreLine(nudges), answerLine(nudges).includes('ads')], ['Is ka natija Release Impact page par parha jata hai; yahan sirf baant dikhti hai.', false]);
+eq('the splash wait (it does touch ads) keeps its own sentence', moreLine({ ...splash, verdict: { ...splash.verdict, moreDaysReason: 'metrics_not_built' } }),
+  'Is ke numbers ads ke hisaab ke saath tay honge, phir yahan dikhenge.');
 eq('tour question', questionLine(tour), 'Sawal: kya naye phone ko pehli baar ka tour dikhane se zyada log ASLI invoice banate hain (tour ke saath ya bina tour)?');
 
 console.log('the four tests of 2026-10-15, as the mockup says them');
