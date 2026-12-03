@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { releaseImpactApi } from "../api";
 import type { RangeChoice, SplashResponse } from "../types";
-import { LEFT_OUT_157, armWord, day, diffStatus, fmt, pct, sectionChip, sg, stepWord, usd } from "../words";
+import { LEFT_OUT_157, splashArmWord, day, diffStatus, fmt, pct, sectionChip, sg, stepWord, usd } from "../words";
 import { DiffTable, LoadStates, RoadTable, diffDelta, useSectionRead } from "./Cohort157";
 import { Icon, cx } from "./shared";
 import { ArmKey, Fold, SectionTop, StatePill, Tile, TileGrid, VerdictChip } from "./Visual";
@@ -108,7 +108,7 @@ export default function SplashInstantSection({ range, onFail }: { range: RangeCh
               </label>
             )}
             {inst && ctl && (
-              <ArmKey a={`${armWord("instant")} · ${fmt(inst.phones24)} phones`} b={`${armWord("control")} · ${fmt(ctl.phones24)} phones`} />
+              <ArmKey a={`${splashArmWord("instant")} · ${fmt(inst.phones24)} phones`} b={`${splashArmWord("control")} · ${fmt(ctl.phones24)} phones`} />
             )}
             {cmp && (
               <TileGrid>
@@ -143,7 +143,7 @@ export default function SplashInstantSection({ range, onFail }: { range: RangeCh
                       bNum={m?.b ?? null}
                       delta={m?.diff == null ? undefined : `${sg(m.diff, 2)} $`}
                       tone="neu"
-                      n={`n ${fmt(m?.nA)} · ${fmt(m?.nB)}`}
+                      n={`n ${fmt(m?.phonesA)} · ${fmt(m?.phonesB)}`}
                       target="Keemat: rang nahi, aap ka sawal"
                     />
                   );
@@ -164,7 +164,7 @@ export default function SplashInstantSection({ range, onFail }: { range: RangeCh
             <p>
               <span className={cx("k")}>Ginti</span>
               <span>{`Arm wale phones (24 ghante poore): ${fmt(data?.population.dealt)} · ${Object.entries(data?.population.perArm ?? {})
-                .map(([k, v]) => `${armWord(k)} ${fmt(v)}`)
+                .map(([k, v]) => `${splashArmWord(k)} ${fmt(v)}`)
                 .join(" · ")} · intezar ${fmt(data?.population.pending24)} · hamare apne ${fmt(data?.population.ours)} · do arms ${fmt(
                 data?.population.armChanged,
               )} · ghalat lafz ${fmt(data?.population.badArm)}`}</span>
@@ -174,21 +174,21 @@ export default function SplashInstantSection({ range, onFail }: { range: RangeCh
             <>
               <RoadTable
                 caption={`Build ${build.versionCode}: pehli invoice ki seedhi, har arm alag (24 ghante, phones). "Test se bahar" sirf dikhaya jata hai.`}
-                arms={build.arms.map((a) => ({ name: `${armWord(a.arm)} (${fmt(a.phones24)})`, cells: a.ladder }))}
+                arms={build.arms.map((a) => ({ name: `${splashArmWord(a.arm)} (${fmt(a.phones24)})`, cells: a.ladder }))}
                 keys={LADDER}
               />
               <RoadTable
                 caption="Hifazat aur kamai, har arm (wapsi: 48 ghante poore hone wale phones; crash aur 7 din ki kamai: 7 din poore)"
-                arms={build.arms.map((a) => ({ name: `${armWord(a.arm)} (${fmt(a.phones24)})`, cells: [a.returnDay1, a.crashOrAnr7] }))}
+                arms={build.arms.map((a) => ({ name: `${splashArmWord(a.arm)} (${fmt(a.phones24)})`, cells: [a.returnDay1, a.crashOrAnr7] }))}
                 keys={["return_day1", "crash_anr_7d"]}
               />
               {cmp && (
                 <>
-                  <DiffTable caption={`Foran shuru ke muqable control, build ${build.versionCode}. ${fmt(running.minPerArm)} phones se kam par "data kam".`} rows={cmp.rows} nameA={armWord("instant")} nameB={armWord("control")} />
-                  <DiffTable caption="Hifazati number (crash: oopar jana bura)" rows={cmp.guards} nameA={armWord("instant")} nameB={armWord("control")} />
+                  <DiffTable caption={`Foran shuru ke muqable control, build ${build.versionCode}. ${fmt(running.minPerArm)} phones se kam par "data kam".`} rows={cmp.rows} nameA={splashArmWord("instant")} nameB={splashArmWord("control")} />
+                  <DiffTable caption="Hifazati number (crash: oopar jana bura)" rows={cmp.guards} nameA={splashArmWord("instant")} nameB={splashArmWord("control")} />
                   <p className={cx("small")}>
                     {cmp.money
-                      .map((m) => `${stepWord(m.key)}: ${usd(m.a)} vs ${usd(m.b)} (n ${fmt(m.nA)} · ${fmt(m.nB)}), farq ${m.diff == null ? "—" : `${sg(m.diff, 2)} $`} (95 %: ${m.lo == null ? "—" : `${sg(m.lo, 2)} se ${sg(m.hi, 2)}`})`)
+                      .map((m) => `${stepWord(m.key)}: ${usd(m.a)} vs ${usd(m.b)} (n ${fmt(m.phonesA)} · ${fmt(m.phonesB)}), farq ${m.diff == null ? "—" : `${sg(m.diff, 2)} $`} (95 %: ${m.lo == null ? "—" : `${sg(m.lo, 2)} se ${sg(m.hi, 2)}`})`)
                       .join(" · ")}
                   </p>
                 </>
@@ -201,7 +201,7 @@ export default function SplashInstantSection({ range, onFail }: { range: RangeCh
               {(data?.leftOut ?? []).map((k) => (
                 <li key={k}>{LEFT_OUT_157[k] ?? k}</li>
               ))}
-              <li>Ad hataane ka mashwara ye panel kabhi nahi deta: kamai aur drop-off saath, faisla aap ka.</li>
+              <li>Ads band ya kam karne ka mashwara ye panel kabhi nahi deta: kamai aur drop-off saath, faisla aap ka.</li>
             </ul>
           </div>
         </Fold>

@@ -227,7 +227,7 @@ try {
       const r = c.rows.find((x) => x.key === 'invoice_screen');
       ok('splash: invoice screen share of both arms', text.includes(`${r.a.share.toFixed(1)} %`) && text.includes(`${r.b.share.toFixed(1)} %`));
       const m = c.money.find((x) => x.key === 'usd_7d');
-      ok('splash: the price is printed next to the drop-off', text.includes('Ad kamai fi 1,000 phone (7 din)') && text.includes(`n ${f7(m.nA)} · ${f7(m.nB)}`));
+      ok('splash: the price is printed next to the drop-off', text.includes('Ad kamai fi 1,000 phone (7 din)') && text.includes(`n ${f7(m.phonesA)} · ${f7(m.phonesB)}`));
     }
     ok('splash: not_eligible is never compared', !text.includes('Test se bahar ke muqable'));
   }

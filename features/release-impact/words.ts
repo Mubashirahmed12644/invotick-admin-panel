@@ -909,3 +909,6 @@ export const SDK_WORDS: Record<string, string> = { legacy: "Purana SDK (build 12
 
 /** "1.2 s" for a duration in milliseconds. */
 export const secs = (ms: number | null | undefined): string => (ms == null ? "—" : `${(ms / 1000).toFixed(1)} s`);
+
+/** The splash test's arms: its control is today's splash, not today's sheets. */
+export const splashArmWord = (arm: string): string => (arm === "control" ? "Control (aaj ka splash)" : armWord(arm));

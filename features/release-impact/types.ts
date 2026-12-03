@@ -549,8 +549,8 @@ export interface SplashMoney {
   key: string;
   a: number | null;
   b: number | null;
-  nA: number;
-  nB: number;
+  phonesA: number;
+  phonesB: number;
   diff: number | null;
   lo: number | null;
   hi: number | null;
