@@ -791,3 +791,121 @@ export function ledgerRecommendationWords(r: import("./types").LedgerResponse): 
       return { title: `Sifarish (${at}): ROLL BACK.`, body: `${names}: poori 95 % hadd had ke buri taraf. ${rec.switches.map(breachWords).join(" ")}`, tone: "bad" };
   }
 }
+
+
+// ── 1.5.7: Onboarding by arm, Ads SDK, Splash instant start (registry 162-164) ──
+
+export const ARM_157_WORDS: Record<string, string> = {
+  inline: "Inline (card hi field)",
+  control: "Control (aaj ki 3 sheets)",
+  order_a: "Tabs A (item pehle)",
+  order_b: "Tabs B (business pehle)",
+  order_c: "Tabs C (business, client)",
+  instant: "Foran shuru",
+  not_eligible: "Test se bahar",
+};
+
+export const armWord = (arm: string): string => ARM_157_WORDS[arm] ?? arm;
+
+export const STEP_157_WORDS: Record<string, string> = {
+  dealt: "Create screen par pahuncha (arm yahin mila)",
+  opened: "App khola (step 1)",
+  first_screen: "Splash se aage nikla (step 2)",
+  invoice_screen: "Invoice screen tak pahuncha (step 3)",
+  business_form: "Business form tak (step 4)",
+  business_saved: "Business save hua (step 5)",
+  client: "Client add hua (step 6)",
+  item: "Item add hua (step 7)",
+  invoice: "Invoice save dabaya / bani (step 8)",
+  invoice_saved: "Pehli invoice save hui (24 ghante): asal number",
+  press_1: "Qadam 1 par aage badha",
+  press_2: "Qadam 2 par aage badha",
+  press_3: "Qadam 3 par aage badha",
+  press_4: "Qadam 4 (price) par Add item",
+  forms_completed: "Form poora hua (first_forms_completed)",
+  return_day1: "Agle din wapas aaya (24-48 ghante)",
+  crash_anr_7d: "Crash ya ANR (7 din, apna signal)",
+  usd_24h: "Ad kamai fi 1,000 naye phone, 24 ghante",
+  usd_7d: "Ad kamai fi 1,000 naye phone, 7 din",
+};
+
+export const stepWord = (k: string): string => STEP_157_WORDS[k] ?? k;
+
+/** The state of one difference: a colour only with n, "data kam" below the floor, "milta nahi" when the step differs by arm. */
+export function diffStatus(s: string): { word: string; cls: string } {
+  switch (s) {
+    case "better":
+      return { word: "behtar", cls: "plain" };
+    case "worse":
+      return { word: "bura", cls: "red" };
+    case "plain":
+      return { word: "saaf farq nahi", cls: "plain" };
+    case "none":
+      return { word: "arms mein milta nahi", cls: "thin" };
+    default:
+      return { word: "data kam", cls: "thin" };
+  }
+}
+
+export const LEFT_OUT_157: Record<string, string> = {
+  business_not_comparable:
+    "Business ke qadam (4, 5) arms mein milaye nahi jate: inline business ka naam pehle puchta hai aur foran save karta hai, tabs Create par, aaj ki sheets tab jab user wo sheet khole. Har arm mein dikhaye jate hain, farq nahi nikala jata.",
+  steps_1_to_3_given:
+    "Step 1-3 (app khola, splash se aage, create screen) har arm wale phone ne kiye hain: arm create screen khulte hi milta hai, is liye inka farq nahi.",
+  invoice_rung_counts_press:
+    "Step 8 journey ki apni definition hai (ci_save_clicked dabana bhi gina jata hai). Asal number invoice_created_success hai (pehli invoice save hui).",
+  ads_money_elsewhere: "Is test ki ad kamai yahan nahi: First invoice forms section mein 7 din ki kamai fi 1,000 phone hai.",
+  ios_not_dealt: "iPhone ko ye test nahi milta; Android aur iOS kabhi milaye nahi jate.",
+  play_vitals_manual: "Play ke crash aur ANR rate (vitals) API se nahi aate: Play Console mein khud dekhein. Yahan sirf hamara apna prev_exit signal hai.",
+  splash_seconds_not_exposed: "Splash par kitne second ruka, ye abhi har phone ke liye nahi parha jata (firstScreenMs journey mein band hai).",
+  not_eligible_not_compared: "'Test se bahar' wale phones random nahi chune gaye: dikhaye jate hain, kabhi milaye nahi jate.",
+  decision_pending: "App agent ka decision (0248 ke baad wala number) abhi nahi likha gaya: ye section kaam ke hukam (spec) par bana hai; decision aane par lafz aur hadd mila lein.",
+  admob_money_truth: "Asal kamai AdMob API batata hai; ad_impression_value app ka apna andaza hai (precision 3).",
+  meta_tROAS: "Meta ke tROAS par asar yahan nahi dikhta.",
+  latency_rule_whole_range: "Halt rule 6 ka latency hissa (App Open median) poore waqt par parha jata hai, ghante ke hisaab se nahi: ek ghante mein rows kam hoti hain.",
+  ios_not_in_it: "iOS ka SDK alag hai: is section mein nahi.",
+};
+
+export const ADS_RULE_WORDS: Record<string, { name: string; limit: string }> = {
+  paid_rows: { name: "Har dikhaye ad ki kamai row + sdk ka nishan", limit: "30+ dikhaye ad par 0 kamai row, ya naye build ki row bina sdk = toot" },
+  fill_app_open: { name: "App Open fill (hamari requests)", limit: "54 % se kam = toot (legacy 64.4 %)" },
+  fill_interstitial: { name: "Interstitial fill (hamari requests)", limit: "65 % se kam = toot (legacy 76.8 %)" },
+  fill_banner: { name: "Banner loaded / (loaded + failed)", limit: "25 % se kam = toot (legacy 32.6 %)" },
+  impressions_per_phone_day: { name: "Impressions fi phone-din", limit: "build 120 ke 80 % se kam = toot (wahi ghante)" },
+  money_per_phone_day: { name: "Ad kamai fi 1,000 phone-din", limit: "build 120 ke 85 % se kam, 12 ghante = toot" },
+  play_vitals: { name: "Play vitals: crash aur ANR", limit: "crash 1.09 %, ANR 0.47 % se oopar = toot (Play Console)" },
+  splash_timeout: { name: "Splash par ad ka intezar khatam (load_timeout)", limit: "58 % se zyada = toot (legacy 48 %)" },
+  app_open_latency: { name: "App Open load ka median waqt", limit: "build 120 ke 1.5 guna se zyada = toot" },
+};
+
+export function adsRuleState(s: string): { word: string; cls: string } {
+  switch (s) {
+    case "ok":
+      return { word: "theek", cls: "plain" };
+    case "breach":
+      return { word: "TOOTA", cls: "red" };
+    case "manual":
+      return { word: "khud dekhein", cls: "amber" };
+    default:
+      return { word: "data kam", cls: "thin" };
+  }
+}
+
+export function adsVerdictChip(state: string, verdict: string, why: string): VerdictChipData {
+  if (state === "not_started") return { word: "ABHI SHURU NAHI", en: "not started", tone: "thin", icon: "clock", small: "Next-Gen (sdk=nextgen) ki koi row nahi aayi" };
+  if (verdict === "HALT") return { word: "ROKEIN", en: "HALT", tone: "bad", icon: "x", small: "Play Console mein rollout rokein: neeche toota rule" };
+  if (verdict === "KEEP") return { word: "RAKHEIN", en: "KEEP", tone: "good", icon: "check", small: "72 ghante, chhe ke chhe rule saaf" };
+  const small =
+    why === "no_qualifying_window"
+      ? "6 ghante mein 300 requests abhi nahi aayin"
+      : why === "under_72h"
+        ? "72 ghante poore hone tak hourly parhein"
+        : "data kam";
+  return { word: "INTEZAR", en: "WAIT", tone: "neu", icon: "clock", small };
+}
+
+export const FORMAT_WORDS: Record<string, string> = { app_open: "App Open", interstitial: "Interstitial (save)", banner: "Banner" };
+export const SDK_WORDS: Record<string, string> = { legacy: "Purana SDK (build 120)", nextgen: "Next-Gen (sdk=nextgen)" };
+
+/** "1.2 s" for a duration in milliseconds. */
+export const secs = (ms: number | null | undefined): string => (ms == null ? "—" : `${(ms / 1000).toFixed(1)} s`);

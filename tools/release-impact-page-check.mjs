@@ -56,7 +56,7 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('Releases ki timeline') || document.body.innerText.includes('HISAAB NAHI'), { timeout: 90000 });
   // The glance layer, read while every fold is still closed: a verdict chip, big numbers with n, one fold, and not a wall of text.
   const glance = await page.evaluate(() =>
-    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms', 'ri-ledgers'].map((id) => {
+    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms', 'ri-ledgers', 'ri-ads', 'ri-onboarding', 'ri-splash'].map((id) => {
       const sec = document.getElementById(id)?.closest('section');
       return { id, text: sec ? sec.innerText : null, fold: sec ? [...sec.querySelectorAll('details')].some((d) => d.textContent.includes('Ye numbers kaise gine gaye')) : false };
     }),
@@ -64,7 +64,7 @@ try {
   for (const g of glance) {
     ok(`${g.id}: section present`, g.text != null);
     if (g.text == null) continue;
-    ok(`${g.id}: a verdict chip in plain Urdu`, /RAKHEIN|SUDHAAREIN|WAPAS LEIN|INTEZAR|ABHI NAHI|ABHI SHURU NAHI/.test(g.text));
+    ok(`${g.id}: a verdict chip in plain Urdu`, /RAKHEIN|SUDHAAREIN|WAPAS LEIN|INTEZAR|ROKEIN|ABHI NAHI|ABHI SHURU NAHI/.test(g.text));
     ok(`${g.id}: the "Ye numbers kaise gine gaye" fold exists`, g.fold);
     const words = g.text.split(/\s+/).filter(Boolean).length;
     ok(`${g.id}: the closed section reads at a glance`, words <= 450, `(${words} words)`);
@@ -176,7 +176,68 @@ try {
   }
   ok('the ledgers section never tells the owner to remove an ad', !/ad hata dein|ad hata do/i.test(text));
   ok(`ledgers state seen: ${lg.state}`, true);
+
+  // Round 7 (1.5.7): Ads SDK, Onboarding by arm, Splash instant start: what the page prints is what each endpoint answered.
+  const get7 = async (path) => {
+    const r = await fetch(`${API}/v1/webpanel/release-impact/${path}?platform=Android`, { headers: { Authorization: `Bearer ${token}` } });
+    ok(`${path} endpoint answers 200`, r.status === 200, `(HTTP ${r.status})`);
+    return (await r.json()).data;
+  };
+  const f7 = (n) => Math.round(n).toLocaleString('en-US');
+  const ads = await get7('ads-sdk');
+  ok('ads section on the page', text.includes('Ads SDK: purana (legacy) aur Next-Gen'));
+  if (ads.state === 'not_started') {
+    ok('ads not started: the honest state, no number', text.includes('Next-Gen (sdk=nextgen) ki koi ad row is waqt mein nahi aayi'));
+  } else {
+    const ao = ads.formats.find((x) => x.format === 'app_open' && x.arm === 'nextgen');
+    const al = ads.formats.find((x) => x.format === 'app_open' && x.arm === 'legacy');
+    ok('ads: App Open fill of both SDKs', text.includes(`${ao.fill.toFixed(1)} %`) && text.includes(`${al.fill.toFixed(1)} %`), `(${ao.fill} / ${al.fill})`);
+    ok('ads: App Open own requests as n', text.includes(`n ${f7(ao.requestsOwn)} · ${f7(al.requestsOwn)}`));
+    ok('ads: the verdict word matches the endpoint', text.includes({ HALT: 'ROKEIN', KEEP: 'RAKHEIN', WAIT: 'INTEZAR' }[ads.verdict]));
+    ok('ads: every breached rule is named with Play Console', ads.rules.filter((r) => r.state === 'breach').every(() => text.includes('Halt rule toota:')) && (ads.verdict !== 'HALT' || text.includes('preloadEnabled')));
+    ok('ads: SQL percentiles printed (p50 of App Open)', ao.sinceP50 == null || text.includes(`${(ao.sinceP50 / 1000).toFixed(1)} s`));
+    ok('ads: money per 1,000 phone-days of both', ads.money.every((m) => m.usdPer1000PhoneDays == null || text.includes(`$${m.usdPer1000PhoneDays < 0.1 ? m.usdPer1000PhoneDays.toFixed(4) : m.usdPer1000PhoneDays.toFixed(2)}`)));
+  }
+  ok(`ads state seen: ${ads.state} ${ads.verdict}`, true);
+
+  const ob = await get7('onboarding-arms');
+  ok('onboarding section on the page', text.includes('Onboarding: har arm ka pehli invoice tak rasta'));
+  if (ob.state === 'not_started') {
+    ok('onboarding not started: the honest state', text.includes('Kisi naye phone ko arm nahi mila'));
+  } else {
+    const b = ob.builds.find((x) => x.comparisons.length > 0) ?? ob.builds[0];
+    for (const c of b.comparisons) {
+      const r = c.rows.find((x) => x.key === 'invoice_saved');
+      ok(`onboarding: ${c.arm} vs control saved-invoice n`, text.includes(`n ${f7(r.a.n)} · ${f7(r.b.n)}`));
+      ok(`onboarding: ${c.arm} x / n of the primary`, text.includes(`${f7(r.a.x)} / ${f7(r.a.n)}`) && text.includes(`${f7(r.b.x)} / ${f7(r.b.n)}`));
+      if (r.status === 'thin') ok(`onboarding: ${c.arm} under the floor says data kam`, text.includes('data kam'));
+    }
+    ok('onboarding: business steps are not differenced', text.includes('arms mein milta nahi'));
+    ok('onboarding: each build named, never pooled', ob.builds.length < 2 || text.includes('har build alag'));
+  }
+  ok(`onboarding state seen: ${ob.state}`, true);
+
+  const sp = await get7('splash-instant');
+  ok('splash section on the page', text.includes('Splash: foran shuru ka test'));
+  if (sp.state === 'not_started') {
+    ok('splash not started: the honest state', text.includes('Kisi naye phone ko splash ka arm nahi mila'));
+  } else {
+    const c = (sp.builds.find((x) => x.comparison) ?? sp.builds[0]).comparison;
+    if (c) {
+      const r = c.rows.find((x) => x.key === 'invoice_screen');
+      ok('splash: invoice screen share of both arms', text.includes(`${r.a.share.toFixed(1)} %`) && text.includes(`${r.b.share.toFixed(1)} %`));
+      const m = c.money.find((x) => x.key === 'usd_7d');
+      ok('splash: the price is printed next to the drop-off', text.includes('Ad kamai fi 1,000 phone (7 din)') && text.includes(`n ${f7(m.nA)} · ${f7(m.nB)}`));
+    }
+    ok('splash: not_eligible is never compared', !text.includes('Test se bahar ke muqable'));
+  }
+  ok(`splash state seen: ${sp.state}`, true);
+  ok('no ad removal advice in the 1.5.7 sections', !/ad hata dein|ad hata do/i.test(text));
   await page.screenshot({ path: `${outDir}/release-impact-desktop.png`, fullPage: true });
+  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash']) {
+    const el = await page.$(`#${id}`);
+    if (el) await (await el.evaluateHandle((e) => e.closest('section'))).asElement().screenshot({ path: `${outDir}/${id}-desktop.png` });
+  }
   await (await page.$('#ri-ledgers'))?.evaluate((el) => el.scrollIntoView());
   await (await page.$('#ri-ledgers'))?.evaluate((el) => el.closest('section').scrollIntoView());
   const ledgerEl = await page.$('#ri-ledgers');
@@ -195,6 +256,13 @@ try {
   await page.screenshot({ path: `${outDir}/release-impact-phone.png`, fullPage: true });
   const ledgerPhone = await page.$('#ri-ledgers');
   if (ledgerPhone) await (await ledgerPhone.evaluateHandle((el) => el.closest('section'))).asElement().screenshot({ path: `${outDir}/ledgers-section-phone.png` });
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+  const overflowOpen = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok('phone: no sideways page scroll with every fold open', overflowOpen <= 1, `(${overflowOpen}px)`);
+  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash']) {
+    const el = await page.$(`#${id}`);
+    if (el) await (await el.evaluateHandle((e) => e.closest('section'))).asElement().screenshot({ path: `${outDir}/${id}-phone.png` });
+  }
 } finally {
   await browser.close();
 }

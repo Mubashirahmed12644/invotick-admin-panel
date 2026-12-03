@@ -31,7 +31,10 @@ import { BalanceChart, CohortChart, DailyChart, FunnelChart, TimelineChart, seri
 import { KpiTable } from "./KpiTable";
 import FirstInvoiceFormsSection from "./FirstInvoiceFormsSection";
 import FirstInvoiceGateSection from "./FirstInvoiceGateSection";
+import AdsSdkSection from "./AdsSdkSection";
 import LedgersSection from "./LedgersSection";
+import OnboardingArmsSection from "./OnboardingArmsSection";
+import SplashInstantSection from "./SplashInstantSection";
 import SecondInvoiceSection from "./SecondInvoiceSection";
 import SignupAtExitSection from "./SignupAtExitSection";
 import { Icon, StatusPill, cx } from "./shared";
@@ -305,6 +308,9 @@ function Answer({ data, win, onRetry, range, onFail }: { data: ReleaseImpactResp
       <FirstInvoiceGateSection range={range} onFail={onFail} />
       <FirstInvoiceFormsSection range={range} onFail={onFail} />
       <LedgersSection range={range} onFail={onFail} />
+      <AdsSdkSection range={range} onFail={onFail} />
+      <OnboardingArmsSection range={range} onFail={onFail} />
+      <SplashInstantSection range={range} onFail={onFail} />
       <OtherSections />
     </>
   );

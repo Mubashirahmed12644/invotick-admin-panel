@@ -42,6 +42,13 @@ import {
   LEDGER_LEFT_OUT,
   ledgerRecommendationWords,
   ledgerResult,
+  adsVerdictChip,
+  adsRuleState,
+  ADS_RULE_WORDS,
+  diffStatus,
+  STEP_157_WORDS,
+  LEFT_OUT_157,
+  secs,
 } from '../features/release-impact/words.ts';
 
 let failed = 0;
@@ -193,6 +200,20 @@ const lres = ledgerResult({ state: 'running', kpis: [{ id: 'page_phone_share', s
 yes('ledger result prints both shares with n, the difference and its interval', lres.includes('60.0 %') && lres.includes('45.0 %') && lres.includes('n 150 · 120') && lres.includes('+15.0 pt') && lres.includes('+3.0 se +26.4 pt'));
 eq('a mean per phone prints without a unit', diffText({ diff: 0.62, lo: 0.34, hi: 0.89, diffUnit: 'count' }), '+0.62');
 eq('a mean per phone interval', intervalText({ diff: 0.62, lo: 0.34, hi: 0.89, diffUnit: 'count' }), '+0.34 se +0.89');
+
+// 1.5.7: Ads SDK, Onboarding by arm, Splash instant start.
+eq('ads HALT is a stop word naming Play Console', adsVerdictChip('running', 'HALT', 'fill_app_open').word, 'ROKEIN');
+yes('ads HALT small says Play Console', adsVerdictChip('running', 'HALT', 'x').small.includes('Play Console'));
+eq('ads not started is not started', adsVerdictChip('not_started', 'WAIT', 'no_nextgen_rows').word, 'ABHI SHURU NAHI');
+yes('ads under 72 h waits and says why', adsVerdictChip('running', 'WAIT', 'under_72h').small.includes('72 ghante'));
+eq('ads KEEP is keep', adsVerdictChip('running', 'KEEP', 'clean').word, 'RAKHEIN');
+for (const id of ['paid_rows', 'fill_app_open', 'fill_interstitial', 'fill_banner', 'impressions_per_phone_day', 'money_per_phone_day', 'play_vitals', 'splash_timeout', 'app_open_latency']) yes(`ads rule words for ${id}`, ADS_RULE_WORDS[id]?.name && ADS_RULE_WORDS[id]?.limit);
+eq('a breached ads rule is red', adsRuleState('breach').cls, 'red');
+eq('a thin difference is data kam, never a colour', diffStatus('thin').word, 'data kam');
+eq('a not-comparable step says so', diffStatus('none').word, 'arms mein milta nahi');
+for (const k of ['dealt', 'business_form', 'business_saved', 'client', 'item', 'invoice', 'invoice_saved', 'press_1', 'press_4', 'forms_completed', 'opened', 'first_screen', 'invoice_screen', 'return_day1', 'crash_anr_7d', 'usd_24h', 'usd_7d']) yes(`step words for ${k}`, STEP_157_WORDS[k]);
+for (const k of ['business_not_comparable', 'steps_1_to_3_given', 'invoice_rung_counts_press', 'ads_money_elsewhere', 'ios_not_dealt', 'play_vitals_manual', 'splash_seconds_not_exposed', 'not_eligible_not_compared', 'decision_pending', 'admob_money_truth', 'meta_tROAS', 'latency_rule_whole_range', 'ios_not_in_it']) yes(`left-out words for ${k}`, LEFT_OUT_157[k]);
+eq('milliseconds print as seconds', secs(1840), '1.8 s');
 
 if (failed) {
   console.log(`\n${failed} check(s) failed`);

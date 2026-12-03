@@ -471,3 +471,207 @@ export interface LedgerResponse {
   builds: { arm: "new" | "v1"; versionCode: number; phones: number }[];
   leftOut: string[];
 }
+
+// ── 1.5.7: the three sections of the release (backend OnboardingArmsReport, AdsSdkReport, SplashInstantReport) ──
+
+export interface StepCell {
+  key: string;
+  x: number;
+  n: number;
+  share: number | null;
+  lo: number | null;
+  hi: number | null;
+  fromPrev: number | null;
+}
+
+export interface StepDiff {
+  key: string;
+  comparable: boolean;
+  a: StepCell | null;
+  b: StepCell | null;
+  diff: number | null;
+  lo: number | null;
+  hi: number | null;
+  status: "better" | "worse" | "plain" | "thin" | "none";
+}
+
+export interface SectionRecommendation {
+  code: string;
+  at: string;
+  rows: string[];
+  switches: string[];
+  days: number | null;
+}
+
+export interface CohortPopulation {
+  dealt: number;
+  ours: number;
+  armChanged: number;
+  badArm: number;
+  dealtTwice: number;
+  pending24: number;
+  perArm: Record<string, number>;
+}
+
+export interface OnboardingArmRoad {
+  arm: string;
+  phones: number;
+  ladder: StepCell[];
+  road: StepCell[];
+}
+
+export interface OnboardingComparison {
+  arm: string;
+  control: string;
+  rows: StepDiff[];
+  badge: StepDiff["status"];
+  recommendation: SectionRecommendation;
+  neededPerArm: number | null;
+}
+
+export interface OnboardingResponse {
+  state: "not_started" | "running";
+  platform: string;
+  range: { from: string; to: string };
+  computedAt: string;
+  stale: boolean;
+  truncated: boolean;
+  minPerArm: number;
+  population: CohortPopulation;
+  builds: { versionCode: number; arms: OnboardingArmRoad[]; comparisons: OnboardingComparison[] }[];
+  recommendation: SectionRecommendation | null;
+  breached: boolean;
+  badValues: string[];
+  leftOut: string[];
+}
+
+export interface SplashMoney {
+  key: string;
+  a: number | null;
+  b: number | null;
+  nA: number;
+  nB: number;
+  diff: number | null;
+  lo: number | null;
+  hi: number | null;
+}
+
+export interface SplashArmBlock {
+  arm: string;
+  phones24: number;
+  ladder: StepCell[];
+  usdPer1000d1: number | null;
+  usdPer1000d7: number | null;
+  phones7: number;
+  returnDay1: StepCell;
+  crashOrAnr7: StepCell;
+}
+
+export interface SplashResponse {
+  state: "not_started" | "running";
+  platform: string;
+  range: { from: string; to: string };
+  computedAt: string;
+  stale: boolean;
+  truncated: boolean;
+  minPerArm: number;
+  population: CohortPopulation;
+  builds: {
+    versionCode: number;
+    arms: SplashArmBlock[];
+    comparison: { rows: StepDiff[]; money: SplashMoney[]; guards: StepDiff[]; badge: StepDiff["status"]; recommendation: SectionRecommendation } | null;
+  }[];
+  recommendation: SectionRecommendation | null;
+  breached: boolean;
+  badValues: string[];
+  leftOut: string[];
+}
+
+export interface AdsFormatRow {
+  format: "app_open" | "interstitial" | "banner";
+  arm: "legacy" | "nextgen";
+  requests: number;
+  requestsOwn: number;
+  requestsBySdk: number;
+  loaded: number;
+  loadedOwn: number;
+  failed: number;
+  fill: number | null;
+  fillLoadedOrFailed: number | null;
+  shown: number;
+  showRate: number | null;
+  clicks: number;
+  paidRows: number;
+  usd: number;
+  sinceP50: number | null;
+  sinceP90: number | null;
+  sinceN: number;
+  failedSinceP50: number | null;
+  failedSinceP90: number | null;
+  sdkWaitP50: number | null;
+  sdkWaitP90: number | null;
+  sdkWaitN: number;
+  reasons: Record<string, number>;
+  jsEngine: number;
+}
+
+export interface AdsMoney {
+  arm: string;
+  phoneDays: number;
+  impressionRows: number;
+  usd: number;
+  impressionsPerPhoneDay: number | null;
+  usdPer1000PhoneDays: number | null;
+  coldStarts: number;
+  badExitPhoneDays: number;
+}
+
+export interface AdsRule {
+  id: string;
+  state: "ok" | "breach" | "thin" | "manual";
+  windows: number;
+  at: string | null;
+  value: number | null;
+  baseline: number | null;
+  limit: number | null;
+  detail: string | null;
+}
+
+export interface AdsHour {
+  at: string;
+  requestsNextGen: number;
+  requestsLegacy: number;
+  appOpenFillNextGen: number | null;
+  appOpenFillLegacy: number | null;
+  impressionsNextGen: number;
+  impressionsLegacy: number;
+  usdNextGen: number;
+  usdLegacy: number;
+  phonesNextGen: number;
+  phonesLegacy: number;
+}
+
+export interface AdsSdkResponse {
+  state: "not_started" | "running";
+  platform: string;
+  range: { from: string; to: string };
+  computedAt: string;
+  stale: boolean;
+  truncated: boolean;
+  baselineCode: number;
+  firstNextGenCode: number;
+  firstNextGenAt: string | null;
+  lastNextGenAt: string | null;
+  verdict: "HALT" | "KEEP" | "WAIT";
+  verdictWhy: string;
+  switches: string[];
+  formats: AdsFormatRow[];
+  money: AdsMoney[];
+  splashTimeout: Record<string, number | null>;
+  decisions: { arm: string; path: string; outcome: string; rows: number }[];
+  rules: AdsRule[];
+  hours: AdsHour[];
+  integrity: { unstampedRows: number; otherSdkRows: number; unknownFormatRows: number; olderLegacyRows: number };
+  researchBaseline: Record<string, number>;
+  leftOut: string[];
+}

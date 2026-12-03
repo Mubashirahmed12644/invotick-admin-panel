@@ -1,5 +1,5 @@
 import { ApiError, api, apiRequest } from "@/lib/api";
-import type { FirstFormsResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
+import type { AdsSdkResponse, FirstFormsResponse, OnboardingResponse, SplashResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
 
 const BASE = "/v1/webpanel/release-impact";
 
@@ -44,6 +44,24 @@ export const releaseImpactApi = {
   ledgers(r: RangeChoice) {
     const q = r === "since" ? "?platform=Android" : rangeQuery(r);
     return apiRequest<LedgerResponse>(`${BASE}/ledgers${q}`, { expectedStatuses: [503] });
+  },
+
+  /** 1.5.7 "Onboarding by arm": the first-invoice ladder per arm of first_forms_assigned; the last 30 days unless a range is picked. */
+  onboardingArms(r: RangeChoice) {
+    const q = r === "since" ? "?platform=Android" : rangeQuery(r);
+    return apiRequest<OnboardingResponse>(`${BASE}/onboarding-arms${q}`, { expectedStatuses: [503] });
+  },
+
+  /** 1.5.7 "Ads SDK" (decision 0248): build 120 against sdk=nextgen; the last 7 days unless a range is picked (31 days at most). */
+  adsSdk(r: RangeChoice) {
+    const q = r === "since" ? "?platform=Android" : rangeQuery(r);
+    return apiRequest<AdsSdkResponse>(`${BASE}/ads-sdk${q}`, { expectedStatuses: [503] });
+  },
+
+  /** 1.5.7 "Splash instant start": arms of splash_instant_assigned; the last 30 days unless a range is picked. */
+  splashInstant(r: RangeChoice) {
+    const q = r === "since" ? "?platform=Android" : rangeQuery(r);
+    return apiRequest<SplashResponse>(`${BASE}/splash-instant${q}`, { expectedStatuses: [503] });
   },
 
   /** The Health Centre's silence check for feature events, for the one strip this page shows (never a copy of the card). */
