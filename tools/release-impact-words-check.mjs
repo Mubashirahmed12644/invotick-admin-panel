@@ -43,6 +43,7 @@ import {
   ledgerRecommendationWords,
   ledgerResult,
   adsVerdictChip,
+  FORMS_ARM_WORDS,
   adsRuleState,
   ADS_RULE_WORDS,
   diffStatus,
@@ -211,8 +212,9 @@ for (const id of ['paid_rows', 'fill_app_open', 'fill_interstitial', 'fill_banne
 eq('a breached ads rule is red', adsRuleState('breach').cls, 'red');
 eq('a thin difference is data kam, never a colour', diffStatus('thin').word, 'data kam');
 eq('a not-comparable step says so', diffStatus('none').word, 'arms mein milta nahi');
-for (const k of ['dealt', 'business_form', 'business_saved', 'client', 'item', 'invoice', 'invoice_saved', 'press_1', 'press_4', 'forms_completed', 'opened', 'first_screen', 'invoice_screen', 'return_day1', 'crash_anr_7d', 'usd_24h', 'usd_7d']) yes(`step words for ${k}`, STEP_157_WORDS[k]);
-for (const k of ['business_not_comparable', 'steps_1_to_3_given', 'invoice_rung_counts_press', 'ads_money_elsewhere', 'ios_not_dealt', 'play_vitals_manual', 'splash_seconds_not_exposed', 'not_eligible_not_compared', 'decision_pending', 'admob_money_truth', 'meta_tROAS', 'latency_rule_whole_range', 'ios_not_in_it']) yes(`left-out words for ${k}`, LEFT_OUT_157[k]);
+for (const k of ['dealt', 'business_form', 'business_saved', 'client', 'item', 'invoice', 'invoice_saved', 'press_1', 'press_4', 'forms_completed', 'opened', 'first_screen', 'invoice_screen', 'return_day1', 'return_day7', 'g1_24h', 'g1_7d', 'crash_anr_7d', 'usd_24h', 'usd_7d']) yes(`step words for ${k}`, STEP_157_WORDS[k]);
+for (const k of ['business_not_comparable', 'steps_1_to_3_given', 'invoice_rung_counts_press', 'ads_money_elsewhere', 'ios_not_dealt', 'play_vitals_manual', 'splash_seconds_not_exposed', 'not_eligible_not_compared', 'decision_pending', 'admob_money_truth', 'meta_tROAS', 'latency_rule_whole_range', 'ios_not_in_it', 'uninstall_play_only', 'money_by_format_elsewhere']) yes(`left-out words for ${k}`, LEFT_OUT_157[k]);
+yes('the forms section names the inline arm (0252)', FORMS_ARM_WORDS?.inline);
 eq('milliseconds print as seconds', secs(1840), '1.8 s');
 
 if (failed) {

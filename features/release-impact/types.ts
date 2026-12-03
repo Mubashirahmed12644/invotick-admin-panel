@@ -349,7 +349,7 @@ export interface FirstGateResponse {
 // ── round 5: the "First invoice forms" section (decision 0234; backend FirstFormsReport.Response) ──
 
 export interface FormsComparison {
-  key: "order_a" | "order_b" | "order_c" | "preview_first";
+  key: "order_a" | "order_b" | "order_c" | "inline" | "preview_first";
   control: "control" | "today";
   switch: string;
   windowFrom: string | null;
@@ -505,6 +505,8 @@ export interface SectionRecommendation {
 
 export interface CohortPopulation {
   dealt: number;
+  /** Splash only (0255): dealt not_eligible, counted and never read. */
+  notEligible?: number;
   ours: number;
   armChanged: number;
   badArm: number;
@@ -564,6 +566,8 @@ export interface SplashArmBlock {
   usdPer1000d7: number | null;
   phones7: number;
   returnDay1: StepCell;
+  returnDay7: StepCell;
+  g1Day7: StepCell;
   crashOrAnr7: StepCell;
 }
 
