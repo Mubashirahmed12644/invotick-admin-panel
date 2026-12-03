@@ -60,7 +60,7 @@ export interface Kpi {
   kind: "prop" | "rate" | "mean" | "money" | "pending" | "median";
   dir: number;
   tol: number | null;
-  diffUnit: "pp" | "pct" | "days";
+  diffUnit: "pp" | "pct" | "days" | "count";
   unit: "percent" | "per1000" | "days" | "usd" | "count" | "minutes";
   a: Cell | null;
   b: Cell | null;
@@ -414,4 +414,60 @@ export interface FirstFormsResponse {
     openToPreviewMedianMs: number | null;
   };
   crossTab: { forms: string; post: string; phones: number; g1: number }[];
+}
+
+
+// ── round 6: the "Ledgers" section (decisions 0243, 0254; backend LedgerReport.Response) ──
+
+export interface LedgerReading {
+  key: string;
+  x: number;
+  n: number;
+  value: number | null;
+  lo: number | null;
+  hi: number | null;
+  low: number | null;
+  high: number | null;
+  alarm: number | null;
+  flag: "thin" | "alarm" | "above" | "below" | "inside" | "open";
+}
+
+export interface LedgerResponse {
+  state: "not_started" | "running";
+  platform: string;
+  range: { from: string; to: string };
+  computedAt: string;
+  stale: boolean;
+  truncated: boolean;
+  population: {
+    ledgerPhones: number;
+    newPhones: number;
+    oldPhones: number;
+    mixed: number;
+    unknown: number;
+    ours: number;
+    listPhonesNew: number;
+    listPhonesOld: number;
+    pagePhonesNew: number;
+    pagePhonesOld: number;
+  };
+  integrity: {
+    badValues: string[];
+    badRows: number;
+    rowsBeforeStamp: number;
+    assignedTwice: number;
+    declaredPercent: number | null;
+    observedNewShare: number | null;
+    ratioOff: boolean;
+  };
+  verdict: { badge: "thin" | "better" | "worse" | "plain" | "amber" | "red"; breached: string[]; switches: string[] };
+  recommendation: Recommendation | null;
+  readDates: ReadDate[];
+  plan: { neededPerArm: number | null; perWeekNew: number; perWeekOld: number; weeksMore: number | null };
+  kpis: Kpi[];
+  readings: LedgerReading[];
+  funnelNew: MechanismStep[];
+  funnelOld: MechanismStep[];
+  builds: { arm: "new" | "v1"; versionCode: number; phones: number }[];
+  leftOut: string[];
 }

@@ -36,6 +36,12 @@ import {
   verdictChip,
   sectionChip,
   deltaTone,
+  LEDGER_ROW_WORDS,
+  LEDGER_READING_WORDS,
+  LEDGER_FUNNEL_WORDS,
+  LEDGER_LEFT_OUT,
+  ledgerRecommendationWords,
+  ledgerResult,
 } from '../features/release-impact/words.ts';
 
 let failed = 0;
@@ -162,6 +168,31 @@ for (const id of ['g1_24h', 'g1_7d', 'created_24h', 'second_7d', 'second_7d_shar
   yes(`short label for ${id}`, SHORT_LABEL[id] && SHORT_LABEL[id].length <= 40);
 }
 eq('an unknown row falls back to its long name', shortLabel('nothing_like_this'), 'nothing_like_this');
+
+// Round 6, the Ledgers section (0243, 0254): every row, control and funnel step the backend sends has words; a breach names the switch
+// and never an ad; absent design is "unknown", never v1; the not-started state writes no number.
+for (const id of ['page_phone_share', 'pages_per_phone', 'statement_open_share', 'statement_phone_share', 'statement_taps_per_open', 'statement_failed', 'errors_ledger']) {
+  yes(`ledger words for ${id}`, LEDGER_ROW_WORDS[id]?.name && LEDGER_ROW_WORDS[id]?.mean && SHORT_LABEL[id] && SHORT_LABEL[id].length <= 40);
+}
+for (const key of ['filter_used', 'sort_used', 'search_cleared', 'filter_cleared', 'period_opened', 'period_preset', 'period_custom', 'rows_switch', 'back_to_picture', 'zoom_in', 'statement_button']) {
+  yes(`ledger control words for ${key}`, LEDGER_READING_WORDS[key]?.name && LEDGER_READING_WORDS[key]?.band);
+}
+for (const key of ['list_opened', 'page_opened', 'statement_opened', 'statement_tapped']) yes(`ledger funnel words for ${key}`, LEDGER_FUNNEL_WORDS[key]);
+for (const key of ['crash_anr', 'uninstall', 'retention', 'ad_money', 'g1', 'statement_shared_result']) yes(`ledger left-out reason for ${key}`, LEDGER_LEFT_OUT[key]);
+const lb = breachWords('ledger_design_v2_enabled');
+yes('ledger breach names both Remote Config keys', lb.includes('ledger_design_v2_enabled = false') && lb.includes('ledger_design_v2_percent = 0'));
+yes('ledger breach never proposes removing an ad', !/ad hata|ads hata/i.test(lb));
+const lr = (code, rows, extra = {}) => ledgerRecommendationWords({ recommendation: { code, at: '7d', rows, switches: ['ledger_design_v2_enabled'], days: null }, plan: { weeksMore: 3 }, ...extra });
+yes('ledger ROLL_BACK names the switch', lr('ROLL_BACK', ['statement_phone_share']).body.includes('ledger_design_v2_enabled = false'));
+yes('ledger WAIT says the weeks', lr('WAIT', ['page_phone_share']).body.includes('takreeban 3 hafte aur'));
+yes('ledger no clear difference says keep today\'s look', lr('ITERATE', ['page_phone_share']).title.includes('koi saaf farq nahi'));
+yes('ledger ITERATE names the control', lr('ITERATE', ['rows_switch']).body.includes('Picture se Rows'));
+yes('ledger ITERATE never proposes removing an ad', lr('ITERATE', ['rows_switch']).body.includes('Koi ad ya paywall hataane ka mashwara nahi'));
+eq('ledger not started writes no number', ledgerResult({ state: 'not_started', kpis: [] }).includes('koi number nahi'), true);
+const lres = ledgerResult({ state: 'running', kpis: [{ id: 'page_phone_share', status: 'better', diff: 15, lo: 3, hi: 26.4, diffUnit: 'pp', a: { value: 60, n: 150 }, b: { value: 45, n: 120 } }] });
+yes('ledger result prints both shares with n, the difference and its interval', lres.includes('60.0 %') && lres.includes('45.0 %') && lres.includes('n 150 · 120') && lres.includes('+15.0 pt') && lres.includes('+3.0 se +26.4 pt'));
+eq('a mean per phone prints without a unit', diffText({ diff: 0.62, lo: 0.34, hi: 0.89, diffUnit: 'count' }), '+0.62');
+eq('a mean per phone interval', intervalText({ diff: 0.62, lo: 0.34, hi: 0.89, diffUnit: 'count' }), '+0.34 se +0.89');
 
 if (failed) {
   console.log(`\n${failed} check(s) failed`);

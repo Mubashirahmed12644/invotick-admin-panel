@@ -62,14 +62,14 @@ export function cellCount(k: Pick<Kpi, "unit" | "kind" | "id">, c: Cell | null |
 
 export function diffText(k: Kpi): string {
   if (k.diff == null) return "—";
-  const u = k.diffUnit === "pp" ? " pt" : k.diffUnit === "pct" ? " %" : " din";
-  return `${sg(k.diff, k.diffUnit === "days" ? 2 : 1)}${u}`;
+  const u = k.diffUnit === "pp" ? " pt" : k.diffUnit === "pct" ? " %" : k.diffUnit === "count" ? "" : " din";
+  return `${sg(k.diff, k.diffUnit === "days" || k.diffUnit === "count" ? 2 : 1)}${u}`;
 }
 
 export function intervalText(k: Kpi): string {
   if (k.lo == null || k.hi == null) return "";
-  const u = k.diffUnit === "pp" ? " pt" : k.diffUnit === "pct" ? " %" : " din";
-  const d = k.diffUnit === "days" ? 2 : 1;
+  const u = k.diffUnit === "pp" ? " pt" : k.diffUnit === "pct" ? " %" : k.diffUnit === "count" ? "" : " din";
+  const d = k.diffUnit === "days" || k.diffUnit === "count" ? 2 : 1;
   return `${sg(k.lo, d)} se ${sg(k.hi, d)}${u}`;
 }
 
@@ -152,6 +152,7 @@ export function rowWords(id: string): RowWords {
 export const GROUPS: { key: string; title: string; sub: string }[] = [
   { key: "primary", title: "Primary", sub: "random: 'is ne kiya' likh sakte hain" },
   { key: "g1", title: "Pehli invoice (G1)", sub: "naye installs" },
+  { key: "ledger_guard", title: "Hifazat · Statement aur galti (Ledgers)", sub: "statement ka kaam kam na ho, na bigre; galti na barhe" },
   { key: "stay", title: "Hifazat · App mein rehna", sub: "exit ki tasdeeq gire to log tang hue" },
   { key: "engagement", title: "Maqsad 1 · Engagement", sub: "app kitna istemal hua" },
   { key: "uninstall", title: "Maqsad 2 · Uninstall", sub: "kam behtar" },
@@ -200,6 +201,8 @@ export function breachWords(key: string | null): string {
       return "Band karne ke liye: Remote Config first_invoice_post_arm = today (preview khud nahi khulta, aaj jaisa).";
     case "first_invoice_gate_move_percent":
       return "Wapas karne ke liye: Remote Config first_invoice_gate_move_percent = 0 (dialog phir save se pehle; ad wahi rehta hai, band nahi hota).";
+    case "ledger_design_v2_enabled":
+      return "Band karne ke liye: Remote Config ledger_design_v2_enabled = false (sab purane Ledgers par), ya ledger_design_v2_percent = 0 (koi naye look mein nahi). Dono chahiye the, is liye ek bhi band kare to purana look.";
     case "halt_staged_rollout":
       return "Aap ka kaam: Play Console mein staged rollout rok dein (koi Remote Config switch nahi).";
     case "question_owner":
@@ -625,6 +628,13 @@ export const SHORT_LABEL: Record<string, string> = {
   sync_defects: "Sync ki kharabi fi 1,000",
   splash_pass: "Splash se aage nikle",
   time_to_invoice: "Invoice tak (median)",
+  page_phone_share: "Client page khola",
+  pages_per_phone: "Client page fi phone",
+  statement_open_share: "Statement khola",
+  statement_phone_share: "Share/Print/Download",
+  statement_taps_per_open: "Statement tap fi 1,000 page",
+  statement_failed: "Statement fail",
+  errors_ledger: "Ledger galtiyan fi 1,000",
 };
 
 export function shortLabel(id: string, wordsFor: (id: string) => RowWords = rowWords): string {
@@ -687,4 +697,97 @@ export function tileTooltip(k: Kpi, w: RowWords): string {
 export function sectionChip(state: "not_started" | "running", rec: { code: string; at: string; days: number | null } | null, breached: boolean): VerdictChipData {
   if (state === "not_started") return { word: "ABHI SHURU NAHI", en: "not started", tone: "thin", icon: "clock", small: "is waqt mein koi guroh nahi" };
   return verdictChip(rec, breached);
+}
+
+
+// ── round 6: the "Ledgers" section (decisions 0243, 0254; registry 161) ──
+
+export const LEDGER_ROW_WORDS: Record<string, RowWords> = {
+  page_phone_share: { name: "Client page kholne wale phones", mean: "jin phones ne Ledgers ki list kholi, un mein se kitnon ne kam az kam ek client ka page khola (primary); 10 pt se zyada girna = toot" },
+  pages_per_phone: { name: "Client page fi list-wala phone", mean: "har list-wale phone ke client page kholne ki ginti ka ausat" },
+  statement_open_share: { name: "Statement screen kholi", mean: "client page kholne wale phones mein se jinhon ne statement (Share, Print, Download wali screen) kholi; kam nahi hona chahiye" },
+  statement_phone_share: { name: "Share, Print ya Download dabaya", mean: "client page kholne wale phones mein se jinhon ne statement par in teeno mein se koi dabaya; kam nahi hona chahiye (hifazati number)" },
+  statement_taps_per_open: { name: "Statement ke tap fi 1,000 client page", mean: "sirf dikhaya jata hai, rang nahi: ek phone kai page kholta hai, is liye is par hadd bharosemand nahi" },
+  statement_failed: { name: "Statement bana nahi (ya print/save fail)", mean: "saved + sent + failed nateejon mein se failed; naye look ki hadd 2 %, usse oopar bharosa toot raha hai (G3)" },
+  errors_ledger: { name: "Ledger par galti dekhne wale phones", mean: "error_shown subject=ledger, har 1,000 phones par; +50 % se zyada barhna = toot" },
+};
+
+export function ledgerRowWords(id: string): RowWords {
+  return LEDGER_ROW_WORDS[id] ?? rowWords(id);
+}
+
+export const LEDGER_FUNNEL_WORDS: Record<string, string> = {
+  list_opened: "Ledgers list kholi",
+  page_opened: "Client ka page khola",
+  statement_opened: "Statement screen kholi",
+  statement_tapped: "Share, Print ya Download dabaya",
+};
+
+/** The new look's own controls: name, the declared band (decision 0243) and what an alarm means. */
+export const LEDGER_READING_WORDS: Record<string, { name: string; band: string; alarm: string; of: "list" | "page" | "filter" | "rows" }> = {
+  filter_used: { name: "Filter istemal kiya", band: "10 se 25 %", alarm: "40 % se zyada: default tarteeb galat hai", of: "list" },
+  sort_used: { name: "Tarteeb (sort) badli", band: "koi hadd nahi", alarm: "", of: "list" },
+  search_cleared: { name: "Search ka x dabaya", band: "koi hadd nahi", alarm: "", of: "list" },
+  filter_cleared: { name: "Filter ka x dabaya (filter lagane walon mein)", band: "10 % se kam", alarm: "10 % se zyada: filter wo chhupa raha hai jo log dekhna chahte hain", of: "filter" },
+  period_opened: { name: "Period bar kholi", band: "koi hadd nahi", alarm: "", of: "page" },
+  period_preset: { name: "All time ke ilawa period chuna", band: "5 se 15 %", alarm: "40 % se zyada: All time galat default hai", of: "page" },
+  period_custom: { name: "Custom tareekhein chunin", band: "koi hadd nahi", alarm: "", of: "page" },
+  rows_switch: { name: "Picture se Rows par gaye", band: "chhota (15 % tak)", alarm: "40 % se zyada: picture default ke taur par kaam nahi kar rahi, rows wapas default karein ya zoom barhayein", of: "page" },
+  back_to_picture: { name: "Rows se wapas Picture par (usi visit mein)", band: "kam", alarm: "", of: "rows" },
+  zoom_in: { name: "Picture zoom ki (sirf button; pinch aur double tap ginti mein nahi)", band: "15 se 40 %", alarm: "60 % se zyada: picture zoom kar ke parhi ja rahi hai, default size chhota hai", of: "page" },
+  statement_button: { name: "Kaghaz ka icon dabaya (statement)", band: "kam par asli", alarm: "", of: "page" },
+};
+
+export const LEDGER_FLAG_WORDS: Record<string, { word: string; tone: "good" | "bad" | "warn" | "neu" }> = {
+  thin: { word: "data kam", tone: "neu" },
+  alarm: { word: "hadd paar", tone: "bad" },
+  above: { word: "band se oopar", tone: "warn" },
+  below: { word: "band se neeche", tone: "warn" },
+  inside: { word: "band ke andar", tone: "good" },
+  open: { word: "koi hadd nahi", tone: "neu" },
+};
+
+export const LEDGER_LEFT_OUT: Record<string, string> = {
+  crash_anr: "Crash aur ANR: Play ka source baqi (version-wise); look ke guroh se alag karna Play se mumkin nahi.",
+  uninstall: "Uninstall: Play ka figure baqi; guroh ke hisaab se uninstall nahi parha ja sakta (guroh sirf wo phones hain jinhon ne Ledgers khola).",
+  retention: "Din 1 / din 7 wapsi: Ledgers khulne wale guroh ke hisaab se nahi banayi; pura Release Impact scorecard build ke hisaab se hai.",
+  ad_money: "Ad ki kamai fi user-din: Ledgers ke andar banner hai; guroh ke hisaab se ad rows jodna abhi nahi bana. Naya look chalane se pehle ye dono taraf dekhna baqi hai.",
+  g1: "Pehli asli invoice (G1): Ledgers purane users ka hissa hai, naye install ka nahi; G1 is section ka sawal nahi.",
+  statement_shared_result: "Statement share hua ya nahi: system chooser sirf chunav batata hai, nateeja nahi; Download aur Print ke nateeje (pdf_*_result) parhe jate hain.",
+};
+
+/** The "Nateeja" line of the section, from codes. */
+export function ledgerResult(r: import("./types").LedgerResponse): string {
+  if (r.state === "not_started") return "Abhi kisi phone ke Ledgers par design (v1 ya v2) ka nishan nahi aaya: koi number nahi.";
+  const k = r.kpis.find((x) => x.id === "page_phone_share");
+  if (!k || k.a?.n == null) return "Abhi koi number nahi.";
+  const head = `${pct(k.a.value)} bamuqabla ${pct(k.b?.value)} (n ${fmt(k.a.n)} · ${fmt(k.b?.n)})`;
+  if (k.status === "thin") return `${head}: ginti kam, dhundla. Faisla nahi.`;
+  if (k.status === "red") return `${head}: farq ${diffText(k)}, hadd ${intervalText(k)}: client dhoondna 10 pt se zyada kam hua, toot.`;
+  return `${head}: farq ${diffText(k)}, hadd ${intervalText(k)}: ${ROW_STATUS[k.status].word}.`;
+}
+
+export function ledgerRecommendationWords(r: import("./types").LedgerResponse): { title: string; body: string; tone: "neu" | "bad" | "warn" } | null {
+  const rec = r.recommendation;
+  if (!rec) return null;
+  const at = atWord(rec.at);
+  const name = (id: string) => LEDGER_ROW_WORDS[id]?.name ?? LEDGER_READING_WORDS[id]?.name ?? id;
+  const names = rec.rows.map(name).join(", ");
+  switch (rec.code) {
+    case "KEEP":
+      return { title: `Sifarish (${at}): KEEP.`, body: "Naya look behtar hai aur koi hifazati number nahi toota. Poora rollout aap ka faisla hai.", tone: "neu" };
+    case "WAIT":
+      return { title: `Sifarish (${at}): WAIT.`, body: `${names}: ginti abhi kam${r.plan.weeksMore != null ? `, takreeban ${r.plan.weeksMore} hafte aur` : ""}. Koi hifazati number toota nahi.`, tone: "neu" };
+    case "ITERATE":
+      if (rec.rows.length === 1 && rec.rows[0] === "page_phone_share") {
+        return {
+          title: `Sifarish (${at}): koi saaf farq nahi.`,
+          body: "Naya look client dhoondne mein na behtar hai na bura. Jab tak behtar na dikhe purana look rakhein, jab tak aap naya look uski saaf-suthrai ki wajah se na chunen. Koi hifazati number nahi toota.",
+          tone: "warn",
+        };
+      }
+      return { title: `Sifarish (${at}): ITERATE, aap se sawal.`, body: `${names}: hadd ya hifazati number ke kareeb. Neeche dekhein ke kaun sa control apni hadd se bahar hai. Koi ad ya paywall hataane ka mashwara nahi.`, tone: "warn" };
+    case "ROLL_BACK":
+      return { title: `Sifarish (${at}): ROLL BACK.`, body: `${names}: poori 95 % hadd had ke buri taraf. ${rec.switches.map(breachWords).join(" ")}`, tone: "bad" };
+  }
 }

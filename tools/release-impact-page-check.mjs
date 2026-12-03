@@ -56,7 +56,7 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('Releases ki timeline') || document.body.innerText.includes('HISAAB NAHI'), { timeout: 90000 });
   // The glance layer, read while every fold is still closed: a verdict chip, big numbers with n, one fold, and not a wall of text.
   const glance = await page.evaluate(() =>
-    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms'].map((id) => {
+    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms', 'ri-ledgers'].map((id) => {
       const sec = document.getElementById(id)?.closest('section');
       return { id, text: sec ? sec.innerText : null, fold: sec ? [...sec.querySelectorAll('details')].some((d) => d.textContent.includes('Ye numbers kaise gine gaye')) : false };
     }),
@@ -149,7 +149,38 @@ try {
     ok('forms running: the road is counted in phones', ff.funnels.length === 0 || text.includes('Raasta: '));
   }
   ok(`first-invoice-forms state seen: ${ff.state}`, true);
+
+  // Round 6: the "Ledgers" section (decisions 0243, 0254): what the page prints is what the endpoint answered, per look, with n.
+  const r6 = await fetch(`${API}/v1/webpanel/release-impact/ledgers?platform=Android`, { headers: { Authorization: `Bearer ${token}` } });
+  ok('ledgers endpoint answers 200', r6.status === 200, `(HTTP ${r6.status})`);
+  const lg = (await r6.json()).data;
+  ok('ledgers section on the page', text.includes('Ledgers: naya look aur purana look'));
+  if (lg.state === 'not_started') {
+    ok('ledgers not started: the honest state, no number', text.includes('Naya Ledgers look abhi kisi phone par nahi chala') && !text.includes('Qatar: list se statement tak'));
+  } else {
+    const f = (n) => n.toLocaleString('en-US');
+    const lk = (id) => lg.kpis.find((x) => x.id === id);
+    const p1 = lk('page_phone_share');
+    ok('ledgers: both looks and their list phones in the key', text.includes(`Naya look (v2) · ${f(lg.population.listPhonesNew)} phones ne list kholi`) && text.includes(`Purana look (v1) · ${f(lg.population.listPhonesOld)} phones ne list kholi`));
+    ok('ledgers: primary value per look, never pooled', text.includes(`${p1.a.value.toFixed(1)} %`) && text.includes(`${p1.b.value.toFixed(1)} %`), `(${p1.a.value} / ${p1.b.value})`);
+    ok('ledgers: primary n of both looks', text.includes(`n ${f(p1.a.n)} · ${f(p1.b.n)}`));
+    ok('ledgers: primary difference and interval in the table', text.includes(`+${p1.diff.toFixed(1)} pt`) && text.includes(`+${p1.lo.toFixed(1)} se +${p1.hi.toFixed(1)} pt`));
+    const g = lk('statement_phone_share');
+    ok('ledgers: the guardrail x / n of each look', text.includes(`${f(g.a.x)} / ${f(g.a.n)}`) && text.includes(`${f(g.b.x)} / ${f(g.b.n)}`), `(${g.a.x}/${g.a.n}, ${g.b.x}/${g.b.n})`);
+    ok('ledgers: the unknown row is said and is not v1', text.includes(`nishan nahi ${f(lg.population.unknown)} (maloom nahi, v1 nahi)`));
+    ok('ledgers: the new look controls are printed with their phones', lg.readings.every((r) => text.includes(`${f(r.x)} / ${f(r.n)}`)));
+    ok('ledgers: the road of both looks', text.includes('Qatar: list se statement tak') && lg.funnelNew.length === 4 && lg.funnelOld.length === 4);
+    ok('ledgers: the switch is named', text.includes('ledger_design_v2_enabled') && text.includes('ledger_design_v2_percent'));
+    ok('ledgers: what is left out is written down', lg.leftOut.length > 0 && text.includes('Crash aur ANR: Play ka source baqi'));
+    ok('ledgers: a verdict chip', /RAKHEIN|SUDHAAREIN|WAPAS LEIN|INTEZAR/.test(text));
+  }
+  ok('the ledgers section never tells the owner to remove an ad', !/ad hata dein|ad hata do/i.test(text));
+  ok(`ledgers state seen: ${lg.state}`, true);
   await page.screenshot({ path: `${outDir}/release-impact-desktop.png`, fullPage: true });
+  await (await page.$('#ri-ledgers'))?.evaluate((el) => el.scrollIntoView());
+  await (await page.$('#ri-ledgers'))?.evaluate((el) => el.closest('section').scrollIntoView());
+  const ledgerEl = await page.$('#ri-ledgers');
+  if (ledgerEl) await (await ledgerEl.evaluateHandle((el) => el.closest('section'))).asElement().screenshot({ path: `${outDir}/ledgers-section-desktop.png` });
 
   await page.setViewport({ width: 390, height: 844, isMobile: true });
   await page.reload({ waitUntil: 'networkidle0' });
@@ -162,6 +193,8 @@ try {
   });
   ok('phone: the timeline is a list', listShown);
   await page.screenshot({ path: `${outDir}/release-impact-phone.png`, fullPage: true });
+  const ledgerPhone = await page.$('#ri-ledgers');
+  if (ledgerPhone) await (await ledgerPhone.evaluateHandle((el) => el.closest('section'))).asElement().screenshot({ path: `${outDir}/ledgers-section-phone.png` });
 } finally {
   await browser.close();
 }
