@@ -56,7 +56,7 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('Releases ki timeline') || document.body.innerText.includes('HISAAB NAHI'), { timeout: 90000 });
   // The glance layer, read while every fold is still closed: a verdict chip, big numbers with n, one fold, and not a wall of text.
   const glance = await page.evaluate(() =>
-    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms', 'ri-ledgers', 'ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide'].map((id) => {
+    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms', 'ri-ledgers', 'ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide', 'ri-splash-tests'].map((id) => {
       const sec = document.getElementById(id)?.closest('section');
       return { id, text: sec ? sec.innerText : null, fold: sec ? [...sec.querySelectorAll('details')].some((d) => d.textContent.includes('Ye numbers kaise gine gaye')) : false };
     }),
@@ -250,9 +250,27 @@ try {
     if (gd.worse.length > 0) ok('splash guide: what is worse is said', text.includes('Kya bura hua:'));
   }
   ok(`splash guide state seen: ${gd.state}`, true);
+  const st = await get7('splash-tests');
+  ok('splash tests section on the page (0259)', text.includes('Splash guide: ad aur tareeqa (2 tests)'));
+  if (st.state === 'running') {
+    for (const t of st.tests) {
+      const c = t.compares[0];
+      const r = c?.rows.find((x) => x.key === 'invoice_24h');
+      if (r && t.verdict !== 'BALANCE_BROKEN' && t.verdict !== 'INTEGRITY_BROKEN') {
+        ok(`splash tests ${t.key}: the primary n of both arms`, text.includes(`n ${f7(r.a.n)} · ${f7(r.b.n)}`));
+        ok(`splash tests ${t.key}: the first-invoice share of both arms`, text.includes(`${r.a.share.toFixed(1)} %`) && text.includes(`${r.b.share.toFixed(1)} %`));
+      }
+      ok(`splash tests ${t.key}: the switch is named`, text.includes(t.switch));
+    }
+    const ad = st.tests.find((t) => t.key === 'ad');
+    if (ad && (ad.verdict === 'ITERATE' || ad.verdict === 'QUESTION')) ok('splash tests: the ad verdict is a question for the owner', text.includes('Kya aap ye qeemat dena chahte hain?'));
+    if (ad) ok('splash tests: the 4-way grid prints its phones', ad.grid.every((g) => text.includes(`${f7(g.phones)} phones`)));
+  } else {
+    ok('splash tests not started: the honest state', text.includes('abhi data nahi'));
+  }
   ok('no ad removal advice in the 1.5.7 sections', !/ad hata dein|ad hata do/i.test(text));
   await page.screenshot({ path: `${outDir}/release-impact-desktop.png`, fullPage: true });
-  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide']) {
+  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide', 'ri-splash-tests']) {
     const el = await page.$(`#${id}`);
     if (el) await (await el.evaluateHandle((e) => e.closest('section'))).asElement().screenshot({ path: `${outDir}/${id}-desktop.png` });
   }
@@ -277,7 +295,7 @@ try {
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
   const overflowOpen = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok('phone: no sideways page scroll with every fold open', overflowOpen <= 1, `(${overflowOpen}px)`);
-  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide']) {
+  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide', 'ri-splash-tests']) {
     const el = await page.$(`#${id}`);
     if (el) await (await el.evaluateHandle((e) => e.closest('section'))).asElement().screenshot({ path: `${outDir}/${id}-phone.png` });
   }

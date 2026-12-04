@@ -1028,3 +1028,27 @@ export function splashTestSentence(t: {
       return "—";
   }
 }
+
+/** The chip of one splash test (0259): the money trade is SUDHAAREIN with "aap se sawal", never a colour of its own. */
+export function splashTestChip(key: string, verdict: string): VerdictChipData {
+  const t = key === "ad" ? "Test 1 (ad)" : "Test 2 (tareeqa)";
+  const control = key === "ad" ? "show (aaj wala)" : "auto (aaj wala)";
+  switch (verdict) {
+    case "NOT_STARTED":
+      return { word: "ABHI SHURU NAHI", en: "not started", tone: "thin", icon: "clock", small: `${t}: koi phone nahi` };
+    case "BALANCE_BROKEN":
+    case "INTEGRITY_BROKEN":
+      return { word: "ABHI NAHI", en: "do not read", tone: "bad", icon: "x", small: `${t}: ${verdict === "BALANCE_BROKEN" ? "baant kharab" : "roka hua ad sahi nahi ruka"}, nateeja na parhein` };
+    case "ROLL_BACK":
+      return { word: "WAPAS LEIN", en: "ROLL BACK", tone: "bad", icon: "x", small: `${t}: switch neeche likha hai` };
+    case "ITERATE":
+    case "QUESTION":
+      return { word: "SUDHAAREIN", en: "QUESTION", tone: "warn", icon: "warn", small: `${t}: aap se sawal (kamai vs pehli invoice)` };
+    case "KEEP":
+      return { word: "RAKHEIN", en: "KEEP", tone: "good", icon: "check", small: `${t}: manual rakhein` };
+    case "CONTROL":
+      return { word: "AAJ WALA RAKHEIN", en: "KEEP CONTROL", tone: "thin", icon: "info", small: `${t}: saaf farq nahi, ${control}` };
+    default:
+      return { word: "INTEZAR", en: "WAIT", tone: "thin", icon: "clock", small: `${t}: data kam (100 fi arm)` };
+  }
+}
