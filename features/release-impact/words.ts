@@ -918,3 +918,40 @@ export const secs = (ms: number | null | undefined): string => (ms == null ? "�
 
 /** The splash test's arms: its control is today's splash, not today's sheets. */
 export const splashArmWord = (arm: string): string => (arm === "control" ? "Control (aaj ka splash)" : armWord(arm));
+
+// ── 1.5.7: the "Splash guide" section (decision 0258; registry 165) ──
+
+export const GUIDE_WORDS: Record<string, string> = {
+  invoice_24h: "Pehli invoice (24 ghante): asal number",
+  invoice_7d: "Pehli invoice (7 din)",
+  g1_24h: "G1: pakka share ya payment (24 ghante)",
+  g1_7d: "G1: pakka share ya payment (7 din)",
+  left_on_splash: "Splash par hi chhor gaye (24 ghante mein pehli screen nahi)",
+  return_day1: "Agle din wapas aaya (deal ke din + 1, UTC)",
+  return_day7: "7wein din wapas aaya (deal ke din + 7, UTC)",
+  crash_anr_7d: "Crash ya ANR (7 din, apna signal)",
+  paywall_7d: "Premium screen dekhi (7 din)",
+  dealt: "Guide mila (dealt)",
+  shown: "Guide dikha",
+  step_business: "Qadam: Business tak chala",
+  step_client: "Qadam: Client tak chala",
+  step_item: "Qadam: Item tak chala",
+  step_invoice: "Qadam: Invoice tak chala",
+  start_tapped: "Start dabaya",
+  start_tapped_end: "Start dabaya",
+  left_app: "App chhor di (summary aayi)",
+  killed: "App band (summary nahi, sirf leave ka nishan)",
+  stood_down: "Link ne rasta le liya",
+  unknown: "Maloom nahi (na summary, na nishan)",
+};
+
+export const guideWord = (k: string): string => GUIDE_WORDS[k] ?? k;
+
+export const GUIDE_LEFT_OUT: Record<string, string> = {
+  killed_app_from_stamp: "App band ho jaye to howto_ended nahi aata: us phone ka qadam aakhri app_background / session_break / exit dialog ke nishan (howto_step) se liya jata hai.",
+  app_paused_left_out: "app_paused nahi gina jata: howto_phase=ad ke saath wo home button bhi ho sakta hai; asal chhorna app_background hai.",
+  play_vitals_manual: "Play ke crash aur ANR rate API se nahi aate: Play Console mein khud dekhein; yahan apna prev_exit signal hai.",
+  uninstall_play_only: "Uninstall har arm ke hisaab se nahi milta: sirf Play Console mein, haath se.",
+  ring_has_no_road: "Ring (aaj ka splash) wale phones ka guide ka rasta hota hi nahi: un ke liye sirf nateeje aur hifazati number.",
+  first_open_build_switch: "Pehli baar khulne wale phone ke paas Remote Config ki fetched value nahi hoti: un ke liye asal switch build hai (code mein 50 %).",
+};

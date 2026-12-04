@@ -50,6 +50,8 @@ import {
   STEP_157_WORDS,
   LEFT_OUT_157,
   secs,
+  GUIDE_WORDS,
+  GUIDE_LEFT_OUT,
 } from '../features/release-impact/words.ts';
 
 let failed = 0;
@@ -215,6 +217,8 @@ eq('a not-comparable step says so', diffStatus('none').word, 'arms mein milta na
 for (const k of ['dealt', 'business_form', 'business_saved', 'client', 'item', 'invoice', 'invoice_saved', 'press_1', 'press_4', 'forms_completed', 'opened', 'first_screen', 'invoice_screen', 'return_day1', 'return_day7', 'g1_24h', 'g1_7d', 'crash_anr_7d', 'usd_24h', 'usd_7d']) yes(`step words for ${k}`, STEP_157_WORDS[k]);
 for (const k of ['business_not_comparable', 'steps_1_to_3_given', 'invoice_rung_counts_press', 'ads_money_elsewhere', 'ios_not_dealt', 'play_vitals_manual', 'splash_seconds_not_exposed', 'not_eligible_not_compared', 'decision_pending', 'admob_money_truth', 'meta_tROAS', 'latency_rule_whole_range', 'ios_not_in_it', 'uninstall_play_only', 'money_by_format_elsewhere']) yes(`left-out words for ${k}`, LEFT_OUT_157[k]);
 yes('the forms section names the inline arm (0252)', FORMS_ARM_WORDS?.inline);
+for (const k of ['invoice_24h', 'invoice_7d', 'g1_24h', 'g1_7d', 'left_on_splash', 'return_day1', 'return_day7', 'crash_anr_7d', 'paywall_7d', 'dealt', 'shown', 'step_business', 'step_client', 'step_item', 'step_invoice', 'start_tapped', 'left_app', 'killed', 'stood_down', 'unknown']) yes(`splash guide words for ${k}`, GUIDE_WORDS[k]);
+for (const k of ['killed_app_from_stamp', 'app_paused_left_out', 'play_vitals_manual', 'uninstall_play_only', 'ring_has_no_road', 'first_open_build_switch']) yes(`splash guide left-out words for ${k}`, GUIDE_LEFT_OUT[k]);
 eq('milliseconds print as seconds', secs(1840), '1.8 s');
 
 if (failed) {

@@ -679,3 +679,67 @@ export interface AdsSdkResponse {
   researchBaseline: Record<string, number>;
   leftOut: string[];
 }
+
+// ── 1.5.7: the "Splash guide" section (decision 0258; backend SplashGuideReport.Response) ──
+
+export interface GuideQuartiles {
+  n: number;
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+}
+
+export interface GuideResponse {
+  state: "not_started" | "running";
+  platform: string;
+  range: { from: string; to: string };
+  computedAt: string;
+  stale: boolean;
+  truncated: boolean;
+  minPerArm: number;
+  population: {
+    dealt: number;
+    perArm: Record<string, number>;
+    notInTest: Record<string, number>;
+    ours: number;
+    armChanged: number;
+    badArm: number;
+    pending24: number;
+    builds: Record<string, number>;
+    ringWithGuideRows: number;
+  };
+  rows: StepDiff[];
+  guards: StepDiff[];
+  money: SplashMoney[];
+  armGuards: {
+    arm: string;
+    phones: number;
+    splashImpressionsPerPhone: number | null;
+    splashTimeoutShare: number | null;
+    splashDecisions: number;
+    timeOnSplash: GuideQuartiles;
+  }[];
+  road: {
+    dealt: number;
+    steps: StepCell[];
+    endings: Record<string, number>;
+    leaves: { step: string; fromSummary: number; fromStamp: number }[];
+    leavePhases: Record<string, number>;
+    replayRowsByStep: Record<string, number>;
+    replayPhones: number;
+    replaysPerShown: number | null;
+    demoTapsPerShown: number | null;
+    startRate: StepCell;
+    watchMs: GuideQuartiles;
+    activeMs: GuideQuartiles;
+    adStateAtStart: Record<string, number>;
+    noRoom: number;
+  } | null;
+  badge: StepDiff["status"];
+  recommendation: SectionRecommendation | null;
+  breached: boolean;
+  better: string[];
+  worse: string[];
+  badValues: string[];
+  leftOut: string[];
+}

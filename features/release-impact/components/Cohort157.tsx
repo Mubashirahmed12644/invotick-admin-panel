@@ -115,10 +115,12 @@ export function RoadTable({
   caption,
   arms,
   keys,
+  words = stepWord,
 }: {
   caption: string;
   arms: { name: string; cells: StepCell[] }[];
   keys: string[];
+  words?: (k: string) => string;
 }) {
   const shown = keys.filter((k) =>
     arms.some((a) => a.cells.some((c) => c.key === k)),
@@ -142,7 +144,7 @@ export function RoadTable({
           <tbody>
             {shown.map((k) => (
               <tr key={k} className={cx("k-plain")}>
-                <th scope="row">{stepWord(k)}</th>
+                <th scope="row">{words(k)}</th>
                 {arms.map((a) => {
                   const c = a.cells.find((x) => x.key === k);
                   return (
@@ -181,11 +183,13 @@ export function DiffTable({
   rows,
   nameA,
   nameB,
+  words = stepWord,
 }: {
   caption: string;
   rows: StepDiff[];
   nameA: string;
   nameB: string;
+  words?: (k: string) => string;
 }) {
   return (
     <>
@@ -218,7 +222,7 @@ export function DiffTable({
                         : "k-plain",
                   )}
                 >
-                  <th scope="row">{stepWord(r.key)}</th>
+                  <th scope="row">{words(r.key)}</th>
                   <td data-l={nameA}>
                     <span>
                       <span className={cx("v")}>{pct(r.a?.share)}</span>

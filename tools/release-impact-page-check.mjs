@@ -56,7 +56,7 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('Releases ki timeline') || document.body.innerText.includes('HISAAB NAHI'), { timeout: 90000 });
   // The glance layer, read while every fold is still closed: a verdict chip, big numbers with n, one fold, and not a wall of text.
   const glance = await page.evaluate(() =>
-    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms', 'ri-ledgers', 'ri-ads', 'ri-onboarding', 'ri-splash'].map((id) => {
+    ['ri-sec', 'ri-second', 'ri-signup', 'ri-gate', 'ri-forms', 'ri-ledgers', 'ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide'].map((id) => {
       const sec = document.getElementById(id)?.closest('section');
       return { id, text: sec ? sec.innerText : null, fold: sec ? [...sec.querySelectorAll('details')].some((d) => d.textContent.includes('Ye numbers kaise gine gaye')) : false };
     }),
@@ -232,9 +232,27 @@ try {
     ok('splash: not_eligible is never compared', !text.includes('Test se bahar ke muqable'));
   }
   ok(`splash state seen: ${sp.state}`, true);
+  const gd = await get7('splash-guide');
+  ok('splash guide section on the page', text.includes('Splash guide: kaise kaam karta hai'));
+  if (gd.state === 'not_started') {
+    ok('splash guide not started: the honest state', text.includes('Kisi naye phone ko guide ya ring nahi mila'));
+  } else {
+    const pr = gd.rows.find((x) => x.key === 'invoice_24h');
+    ok('splash guide: the primary n of both arms', text.includes(`n ${f7(pr.a.n)} · ${f7(pr.b.n)}`));
+    ok('splash guide: the primary x / n in the table', text.includes(`${f7(pr.a.x)} / ${f7(pr.a.n)}`) && text.includes(`${f7(pr.b.x)} / ${f7(pr.b.n)}`));
+    const lf = gd.guards.find((x) => x.key === 'left_on_splash');
+    ok('splash guide: the leave-on-splash share of both arms, shown plainly', text.includes(`${lf.a.share.toFixed(1)} %`) && text.includes(`${lf.b.share.toFixed(1)} %`));
+    if (gd.road) {
+      ok('splash guide: every leave step printed with its phones', gd.road.leaves.every((l) => text.includes(`summary ${f7(l.fromSummary)} · nishan ${f7(l.fromStamp)}`)));
+      ok('splash guide: Start rate x / n', text.includes(`n ${f7(gd.road.startRate.x)} / ${f7(gd.road.startRate.n)}`));
+    }
+    if (gd.breached) ok('splash guide: the switch is named on a breach', text.includes('splash_howto_enabled') && text.includes('splash_howto_percent'));
+    if (gd.worse.length > 0) ok('splash guide: what is worse is said', text.includes('Kya bura hua:'));
+  }
+  ok(`splash guide state seen: ${gd.state}`, true);
   ok('no ad removal advice in the 1.5.7 sections', !/ad hata dein|ad hata do/i.test(text));
   await page.screenshot({ path: `${outDir}/release-impact-desktop.png`, fullPage: true });
-  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash']) {
+  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide']) {
     const el = await page.$(`#${id}`);
     if (el) await (await el.evaluateHandle((e) => e.closest('section'))).asElement().screenshot({ path: `${outDir}/${id}-desktop.png` });
   }
@@ -259,7 +277,7 @@ try {
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
   const overflowOpen = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok('phone: no sideways page scroll with every fold open', overflowOpen <= 1, `(${overflowOpen}px)`);
-  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash']) {
+  for (const id of ['ri-ads', 'ri-onboarding', 'ri-splash', 'ri-guide']) {
     const el = await page.$(`#${id}`);
     if (el) await (await el.evaluateHandle((e) => e.closest('section'))).asElement().screenshot({ path: `${outDir}/${id}-phone.png` });
   }

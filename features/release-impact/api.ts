@@ -1,5 +1,5 @@
 import { ApiError, api, apiRequest } from "@/lib/api";
-import type { AdsSdkResponse, FirstFormsResponse, OnboardingResponse, SplashResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
+import type { AdsSdkResponse, FirstFormsResponse, GuideResponse, OnboardingResponse, SplashResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
 
 const BASE = "/v1/webpanel/release-impact";
 
@@ -62,6 +62,12 @@ export const releaseImpactApi = {
   splashInstant(r: RangeChoice) {
     const q = r === "since" ? "?platform=Android" : rangeQuery(r);
     return apiRequest<SplashResponse>(`${BASE}/splash-instant${q}`, { expectedStatuses: [503] });
+  },
+
+  /** 1.5.7 "Splash guide" (decision 0258): guide against ring; the last 30 days unless a range is picked. */
+  splashGuide(r: RangeChoice) {
+    const q = r === "since" ? "?platform=Android" : rangeQuery(r);
+    return apiRequest<GuideResponse>(`${BASE}/splash-guide${q}`, { expectedStatuses: [503] });
   },
 
   /** The Health Centre's silence check for feature events, for the one strip this page shows (never a copy of the card). */
