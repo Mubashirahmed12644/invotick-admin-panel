@@ -955,3 +955,76 @@ export const GUIDE_LEFT_OUT: Record<string, string> = {
   ring_has_no_road: "Ring (aaj ka splash) wale phones ka guide ka rasta hota hi nahi: un ke liye sirf nateeje aur hifazati number.",
   first_open_build_switch: "Pehli baar khulne wale phone ke paas Remote Config ki fetched value nahi hoti: un ke liye asal switch build hai (code mein 50 %).",
 };
+
+// ── 1.5.8: the two splash tests (decision 0259) ──
+
+/** The arm words the owner reads; the codes stay in the table headers. */
+export const SPLASH_TEST_ARM: Record<string, string> = {
+  hold: "Ad roka (hold)",
+  show: "Ad dikha (show)",
+  manual: "Manual (khud dabaein)",
+  auto: "Auto (khud chale)",
+};
+
+export const SPLASH_TEST_LEFT_OUT: Record<string, string> = {
+  interactions_not_computed: "Dono tests ka aapas ka asar (interaction) abhi nahi gina: phones kam hain, sirf 4 khane dikhaye hain",
+  landing_resume_impressions_by_path: "Landing / resume par ad (roka hua ad baad mein aaya?) path ke hisaab se abhi alag nahi",
+  ad_clicks: "Ad clicks fi impression abhi nahi",
+  uninstall_proxy: "Uninstall ka andaza (din 1-7 koi event nahi) abhi nahi; Play ke uninstall per arm milte hi nahi",
+  sync_failed: "sync_failed fi phone abhi nahi",
+  premium_views: "Premium screen views per arm abhi nahi",
+  time_to_first_tap_any: "Pehla tap (kisi bhi button ka) abhi nahi; Start tak waqt dikhaya hai",
+  seven_day_rows: "7 din wali qataren (pehli invoice, kamai, din 7 wapsi) abhi sirf 24 ghante",
+  pill_no_before: "Peela 'Create my invoice' pill: dono arms mein hai, is ka asar alag nahi napa ja sakta",
+  play_vitals_manual: "Play vitals per arm nahi milte (haath se)",
+  first_open_build_switch: "Pehli baar khulne wale phone ke paas fetched value nahi hoti: un ke liye asal switch build hai",
+};
+
+/**
+ * One sentence per test, from its verdict code and its numbers. The ad test is always the owner's QUESTION: this panel never
+ * says "remove the ad" (or anything like it); a held ad that costs first invoices says "stop holding" (everyone sees the ad).
+ */
+export function splashTestSentence(t: {
+  key: string;
+  verdict: string;
+  switch: string;
+  compares: { rows: { key: string; a: { share: number | null } | null; b: { share: number | null } | null; diff: number | null; lo: number | null; hi: number | null }[]; money: { diff: number | null; lo: number | null; hi: number | null } }[];
+}): string {
+  const c = t.compares[0];
+  const r = c?.rows.find((x) => x.key === "invoice_24h");
+  const a = r?.a?.share == null ? "—" : `${r.a.share.toFixed(1)} %`;
+  const b = r?.b?.share == null ? "—" : `${r.b.share.toFixed(1)} %`;
+  const farq = r?.diff == null ? "—" : `${sg(r.diff)} pt`;
+  const range = r?.lo == null || r?.hi == null ? "" : `, range ${sg(r.lo)} se ${sg(r.hi)}`;
+  const m = c?.money;
+  const money = m?.diff == null ? "—" : `${sg(m.diff, 2)} $`;
+  const isAd = t.key === "ad";
+  const [na, nb] = isAd ? ["hold", "show"] : ["manual", "auto"];
+  switch (t.verdict) {
+    case "NOT_STARTED":
+      return "Abhi data nahi: kisi guide wale phone par ye param nahi aaya.";
+    case "BALANCE_BROKEN":
+      return "Baant kharab hai (arms ka hissa plan se bahut door), nateeja na parhein. App ka deal check karein.";
+    case "INTEGRITY_BROKEN":
+      return "Roka hua ad sahi nahi ruka (show phone par held_by_test, ya hold phone par splash ad dikha): nateeja na parhein.";
+    case "WAIT":
+      return `Data kam: har arm mein kam az kam 100 phones chahiye. Abhi ${na} ${a} vs ${nb} ${b}.`;
+    case "ROLL_BACK":
+      return isAd
+        ? `Ad rokne se nuqsan: hold ${a} vs show ${b} (farq ${farq}${range}). Hold band karein: ${t.switch} = 0 (sab ko ad pehle ki tarah).`
+        : `Manual se nuqsan: manual ${a} vs auto ${b} (farq ${farq}${range}). Manual band karein: ${t.switch} = 0 (sab auto).`;
+    case "ITERATE":
+    case "QUESTION":
+      return isAd
+        ? `Hold wale phones mein pehli invoice ${a} vs show ${b} (farq ${farq}${range}). Is ki qeemat: ad kamai ${money} fi 1,000 phones (24 ghante). Kya aap ye qeemat dena chahte hain? Faisla aap ka hai.`
+        : `Manual mein pehli invoice ${a} vs auto ${b} (farq ${farq}${range}), lekin ad kamai ${money} fi 1,000 phones. Kya ye qeemat theek hai? Faisla aap ka hai.`;
+    case "KEEP":
+      return `Manual behtar: pehli invoice ${a} vs auto ${b} (farq ${farq}${range}), kamai kam nahi hui. Manual rakhein.`;
+    case "CONTROL":
+      return isAd
+        ? `Ad dikhane ya rokne se pehli invoice mein saaf farq nahi mila (${a} vs ${b}). Show (aaj wala) hi rakhein.`
+        : `Manual aur auto mein saaf farq nahi mila (${a} vs ${b}). Auto (aaj wala) hi rakhein.`;
+    default:
+      return "—";
+  }
+}

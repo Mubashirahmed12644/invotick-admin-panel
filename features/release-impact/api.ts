@@ -1,5 +1,5 @@
 import { ApiError, api, apiRequest } from "@/lib/api";
-import type { AdsSdkResponse, FirstFormsResponse, GuideResponse, OnboardingResponse, SplashResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
+import type { AdsSdkResponse, FirstFormsResponse, GuideResponse, SplashTestsResponse, OnboardingResponse, SplashResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
 
 const BASE = "/v1/webpanel/release-impact";
 
@@ -68,6 +68,12 @@ export const releaseImpactApi = {
   splashGuide(r: RangeChoice) {
     const q = r === "since" ? "?platform=Android" : rangeQuery(r);
     return apiRequest<GuideResponse>(`${BASE}/splash-guide${q}`, { expectedStatuses: [503] });
+  },
+
+  /** 1.5.8 "Splash guide: ad aur tareeqa" (decision 0259): the held splash ad and the manual guide, inside the guide arm. */
+  splashTests(r: RangeChoice) {
+    const q = r === "since" ? "?platform=Android" : rangeQuery(r);
+    return apiRequest<SplashTestsResponse>(`${BASE}/splash-tests${q}`, { expectedStatuses: [503] });
   },
 
   /** The Health Centre's silence check for feature events, for the one strip this page shows (never a copy of the card). */

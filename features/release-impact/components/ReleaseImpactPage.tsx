@@ -35,6 +35,7 @@ import AdsSdkSection from "./AdsSdkSection";
 import LedgersSection from "./LedgersSection";
 import OnboardingArmsSection from "./OnboardingArmsSection";
 import SplashGuideSection from "./SplashGuideSection";
+import SplashTestsSection from "./SplashTestsSection";
 import SplashInstantSection from "./SplashInstantSection";
 import SecondInvoiceSection from "./SecondInvoiceSection";
 import SignupAtExitSection from "./SignupAtExitSection";
@@ -313,6 +314,7 @@ function Answer({ data, win, onRetry, range, onFail }: { data: ReleaseImpactResp
       <OnboardingArmsSection range={range} onFail={onFail} />
       <SplashInstantSection range={range} onFail={onFail} />
       <SplashGuideSection range={range} onFail={onFail} />
+      <SplashTestsSection range={range} onFail={onFail} />
       <OtherSections />
     </>
   );

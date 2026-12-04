@@ -743,3 +743,62 @@ export interface GuideResponse {
   badValues: string[];
   leftOut: string[];
 }
+
+// ── 1.5.8: the two splash tests (decision 0259; backend SplashTestsReport.Response, GET /release-impact/splash-tests) ──
+
+export interface SplashTestCell {
+  howtoArm: string;
+  testArm: string;
+  phones: number;
+  coldStarts: number;
+  invoice24: StepCell;
+  g1d1: StepCell;
+  leftOnSplash: StepCell;
+  startPress: StepCell | null;
+  endButtonStarts: number;
+  stepsPlayedMean: number | null;
+  nextTapsPerShown: number | null;
+  watchAgainPerShown: number | null;
+  timeToStart: GuideQuartiles;
+  timeOnSplash: GuideQuartiles;
+  adRequests: number;
+  adLoaded: number;
+  adShown: number;
+  adHeld: number;
+  appOpenImpressions: number;
+  usd24: number;
+  usdPer1000Starts: number | null;
+  usdPer1000Phones: number | null;
+}
+
+export interface SplashTest {
+  key: "ad" | "mode";
+  param: string;
+  armA: string;
+  armB: string;
+  switch: string;
+  state: "not_started" | "running";
+  unassigned: number;
+  twoArms: number;
+  badValues: string[];
+  balance: { a: number; b: number; sharePercentA: number | null; plannedAPercent: number; unbalanced: boolean };
+  cells: SplashTestCell[];
+  compares: { howtoArm: string; rows: StepDiff[]; money: SplashMoney; verdict: SectionRecommendation }[];
+  verdict: "NOT_STARTED" | "BALANCE_BROKEN" | "INTEGRITY_BROKEN" | "ROLL_BACK" | "ITERATE" | "QUESTION" | "KEEP" | "CONTROL" | "WAIT";
+  integrity: { heldInHold: number; heldInShow: number; splashShownInHold: number; broken: boolean } | null;
+  ringWithArm: number;
+  grid: { mode: string; ad: string; phones: number; invoice24: StepCell; startPress: StepCell; usdPer1000Phones: number | null }[];
+}
+
+export interface SplashTestsResponse {
+  state: "not_started" | "running";
+  platform: string;
+  range: { from: string; to: string };
+  computedAt: string;
+  stale: boolean;
+  truncated: boolean;
+  minPerArm: number;
+  guidePhones: number;
+  tests: SplashTest[];
+  leftOut: string[];
+}

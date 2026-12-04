@@ -52,6 +52,9 @@ import {
   secs,
   GUIDE_WORDS,
   GUIDE_LEFT_OUT,
+  SPLASH_TEST_ARM,
+  SPLASH_TEST_LEFT_OUT,
+  splashTestSentence,
 } from '../features/release-impact/words.ts';
 
 let failed = 0;
@@ -220,6 +223,23 @@ yes('the forms section names the inline arm (0252)', FORMS_ARM_WORDS?.inline);
 for (const k of ['invoice_24h', 'invoice_7d', 'g1_24h', 'g1_7d', 'left_on_splash', 'return_day1', 'return_day7', 'crash_anr_7d', 'paywall_7d', 'dealt', 'shown', 'step_business', 'step_client', 'step_item', 'step_invoice', 'start_tapped', 'left_app', 'killed', 'stood_down', 'unknown']) yes(`splash guide words for ${k}`, GUIDE_WORDS[k]);
 for (const k of ['killed_app_from_stamp', 'app_paused_left_out', 'play_vitals_manual', 'uninstall_play_only', 'ring_has_no_road', 'first_open_build_switch']) yes(`splash guide left-out words for ${k}`, GUIDE_LEFT_OUT[k]);
 eq('milliseconds print as seconds', secs(1840), '1.8 s');
+// 0259: the two splash tests. The ad test is always the owner's question; it never proposes removing an ad.
+{
+  const cmp = [{ rows: [{ key: 'invoice_24h', a: { share: 20 }, b: { share: 10 }, diff: 10, lo: 2.5, hi: 18 }], money: { diff: -11.57, lo: -12, hi: -11 } }];
+  for (const v of ['ITERATE', 'QUESTION']) {
+    const s = splashTestSentence({ key: 'ad', verdict: v, switch: 'splash_ad_hold_percent', compares: cmp });
+    yes(`ad test ${v} is a question`, s.includes('?') && s.includes('Faisla aap ka hai'));
+    yes(`ad test ${v} never proposes removing an ad`, !/ad hata|ads hata|remove/i.test(s));
+    yes(`ad test ${v} prints the price with its sign`, s.includes('\u221211.57 $'));
+  }
+  const rb = splashTestSentence({ key: 'ad', verdict: 'ROLL_BACK', switch: 'splash_ad_hold_percent', compares: cmp });
+  yes('ad test ROLL_BACK stops the hold (everyone sees the ad) and names the switch', rb.includes('splash_ad_hold_percent = 0') && rb.includes('sab ko ad'));
+  yes('mode test ROLL_BACK names its switch', splashTestSentence({ key: 'mode', verdict: 'ROLL_BACK', switch: 'splash_howto_manual_percent', compares: cmp }).includes('splash_howto_manual_percent = 0'));
+  yes('a broken deal says do not read', splashTestSentence({ key: 'ad', verdict: 'BALANCE_BROKEN', switch: 'x', compares: cmp }).includes('nateeja na parhein'));
+  yes('no clear ad difference keeps show', splashTestSentence({ key: 'ad', verdict: 'CONTROL', switch: 'x', compares: cmp }).includes('Show (aaj wala) hi rakhein'));
+  for (const k of ['hold', 'show', 'manual', 'auto']) yes(`splash test arm words for ${k}`, SPLASH_TEST_ARM[k]);
+  for (const k of ['interactions_not_computed', 'landing_resume_impressions_by_path', 'ad_clicks', 'uninstall_proxy', 'sync_failed', 'premium_views', 'time_to_first_tap_any', 'seven_day_rows', 'pill_no_before', 'play_vitals_manual', 'first_open_build_switch']) yes(`splash tests left-out words for ${k}`, SPLASH_TEST_LEFT_OUT[k]);
+}
 
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
