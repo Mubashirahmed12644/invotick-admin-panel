@@ -262,6 +262,11 @@ try {
       }
       ok(`splash tests ${t.key}: the switch is named`, text.includes(t.switch));
     }
+    if (st.flows) {
+      ok('splash tests: the three flows block is on top', text.includes('Teen raste: guide nahi vs auto guide vs manual guide'));
+      for (const fl of st.flows.flows) ok(`splash tests flow ${fl.key}: phones and first invoice x / n printed`, text.includes(`${f7(fl.phones)} (`) && text.includes(`(${f7(fl.invoice24.x)} / ${f7(fl.invoice24.n)})`));
+      if (!st.flows.balanceBroken) for (const c of st.flows.compares) if (c.verdict?.code === 'ROLL_BACK') ok(`splash tests flow ${c.key}: the switch on a roll back`, text.includes(`${c.switch} = 0`));
+    }
     const ad = st.tests.find((t) => t.key === 'ad');
     if (ad && (ad.verdict === 'ITERATE' || ad.verdict === 'QUESTION')) ok('splash tests: the ad verdict is a question for the owner', text.includes('Kya aap ye qeemat dena chahte hain?'));
     if (ad) ok('splash tests: the 4-way grid prints its phones', ad.grid.every((g) => text.includes(`${f7(g.phones)} phones`)));

@@ -55,6 +55,9 @@ import {
   SPLASH_TEST_ARM,
   SPLASH_TEST_LEFT_OUT,
   splashTestSentence,
+  SPLASH_FLOW_WORDS,
+  splashFlowChip,
+  splashFlowSentence,
 } from '../features/release-impact/words.ts';
 
 let failed = 0;
@@ -238,6 +241,14 @@ eq('milliseconds print as seconds', secs(1840), '1.8 s');
   yes('a broken deal says do not read', splashTestSentence({ key: 'ad', verdict: 'BALANCE_BROKEN', switch: 'x', compares: cmp }).includes('nateeja na parhein'));
   yes('no clear ad difference keeps show', splashTestSentence({ key: 'ad', verdict: 'CONTROL', switch: 'x', compares: cmp }).includes('Show (aaj wala) hi rakhein'));
   for (const k of ['hold', 'show', 'manual', 'auto']) yes(`splash test arm words for ${k}`, SPLASH_TEST_ARM[k]);
+  // the three flows (owner 2026-12-04)
+  for (const k of ['control', 'auto', 'manual']) yes(`flow words for ${k}`, SPLASH_FLOW_WORDS[k]);
+  eq('a broken 50/25/25 split hides the flow verdict', splashFlowChip('auto', 'KEEP', true).word, 'ABHI NAHI');
+  eq('a flow roll back reads WAPAS LEIN', splashFlowChip('manual', 'ROLL_BACK', false).word, 'WAPAS LEIN');
+  const row = { a: { share: 14.4 }, b: { share: 5.9 }, diff: 8.5, lo: 3.9, hi: 13.5 };
+  yes('a flow roll back names its switch', splashFlowSentence('manual', 'ROLL_BACK', 'splash_howto_manual_percent', row, null).includes('splash_howto_manual_percent = 0'));
+  const it = splashFlowSentence('auto', 'ITERATE', 'splash_howto_percent', row, -3.2);
+  yes('a flow money trade is a question and never proposes removing an ad', it.includes('?') && it.includes('Faisla aap ka hai') && !/ad hata|ads hata|remove/i.test(it));
   for (const k of ['interactions_not_computed', 'landing_resume_impressions_by_path', 'ad_clicks', 'uninstall_proxy', 'sync_failed', 'premium_views', 'time_to_first_tap_any', 'seven_day_rows', 'pill_no_before', 'play_vitals_manual', 'first_open_build_switch']) yes(`splash tests left-out words for ${k}`, SPLASH_TEST_LEFT_OUT[k]);
 }
 

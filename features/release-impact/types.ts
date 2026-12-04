@@ -790,6 +790,30 @@ export interface SplashTest {
   grid: { mode: string; ad: string; phones: number; invoice24: StepCell; startPress: StepCell; usdPer1000Phones: number | null }[];
 }
 
+export interface SplashFlow {
+  key: "control" | "auto" | "manual";
+  phones: number;
+  plannedPercent: number;
+  sharePercent: number | null;
+  invoice24: StepCell;
+  g1d1: StepCell;
+  startPress: StepCell | null;
+  skip: StepCell | null;
+  leftOnSplash: StepCell;
+  returnDay1: StepCell;
+  usdPer1000Phones: number | null;
+  timeToFirstInvoice: GuideQuartiles;
+}
+
+export interface SplashFlows {
+  flows: SplashFlow[];
+  compares: { key: "auto" | "manual"; rows: StepDiff[]; money: SplashMoney; verdict: SectionRecommendation | null; switch: string }[];
+  chiSquare: number | null;
+  balanceBroken: boolean;
+  guideNoMode: number;
+  guideTwoModes: number;
+}
+
 export interface SplashTestsResponse {
   state: "not_started" | "running";
   platform: string;
@@ -801,4 +825,5 @@ export interface SplashTestsResponse {
   guidePhones: number;
   tests: SplashTest[];
   leftOut: string[];
+  flows: SplashFlows | null;
 }

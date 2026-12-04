@@ -1052,3 +1052,46 @@ export function splashTestChip(key: string, verdict: string): VerdictChipData {
       return { word: "INTEZAR", en: "WAIT", tone: "thin", icon: "clock", small: `${t}: data kam (100 fi arm)` };
   }
 }
+
+/** The three flows (owner 2026-12-04): no guide 50 % (control), auto guide 25 %, manual guide 25 %. */
+export const SPLASH_FLOW_WORDS: Record<string, string> = {
+  control: "Guide nahi (control)",
+  auto: "Auto guide",
+  manual: "Manual guide",
+};
+
+/** One flow against the control: the guide's own verdict rules (0258), the switch named; a money trade is the owner's question. */
+export function splashFlowChip(key: string, code: string | null, broken: boolean): VerdictChipData {
+  const t = SPLASH_FLOW_WORDS[key] ?? key;
+  if (broken) return { word: "ABHI NAHI", en: "do not read", tone: "bad", icon: "x", small: `${t}: baant kharab (50/25/25 se door), nateeja na parhein` };
+  switch (code) {
+    case "ROLL_BACK":
+      return { word: "WAPAS LEIN", en: "ROLL BACK", tone: "bad", icon: "x", small: `${t} vs control: switch neeche likha hai` };
+    case "ITERATE":
+      return { word: "SUDHAAREIN", en: "QUESTION", tone: "warn", icon: "warn", small: `${t} vs control: aap se sawal (kamai vs pehli invoice)` };
+    case "KEEP":
+      return { word: "RAKHEIN", en: "KEEP", tone: "good", icon: "check", small: `${t} vs control: pehli invoice behtar` };
+    case null:
+      return { word: "ABHI NAHI", en: "no advice yet", tone: "thin", icon: "clock", small: `${t}: koi phone nahi` };
+    default:
+      return { word: "INTEZAR", en: "WAIT", tone: "thin", icon: "clock", small: `${t} vs control: saaf farq nahi / data kam` };
+  }
+}
+
+export function splashFlowSentence(key: string, code: string | null, sw: string, row: { a: { share: number | null } | null; b: { share: number | null } | null; diff: number | null; lo: number | null; hi: number | null } | undefined, moneyDiff: number | null): string {
+  const t = SPLASH_FLOW_WORDS[key] ?? key;
+  const a = row?.a?.share == null ? "—" : `${row.a.share.toFixed(1)} %`;
+  const b = row?.b?.share == null ? "—" : `${row.b.share.toFixed(1)} %`;
+  const range = row?.lo == null || row?.hi == null ? "" : `, range ${sg(row.lo)} se ${sg(row.hi)}`;
+  const base = `${t}: pehli invoice ${a} vs control ${b} (farq ${row?.diff == null ? "—" : `${sg(row.diff)} pt`}${range})`;
+  switch (code) {
+    case "ROLL_BACK":
+      return `${base}. Hifazati number toota: ${sw} = 0.`;
+    case "ITERATE":
+      return `${base}, lekin ad kamai ${moneyDiff == null ? "—" : `${sg(moneyDiff, 2)} $`} fi 1,000 phones. Kya ye qeemat theek hai? Faisla aap ka hai.`;
+    case "KEEP":
+      return `${base}. Kamai kam nahi hui: rakhein.`;
+    default:
+      return `${base}. Abhi faisla nahi.`;
+  }
+}
