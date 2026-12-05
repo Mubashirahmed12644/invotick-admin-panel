@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getErrorMessage } from "@/lib/api";
-import { releaseImpactApi, unavailableReason } from "../api";
-import type { FirstGateResponse, MechanismStep, RangeChoice, Unavailable } from "../types";
+import { useSectionRead } from "./Cohort157";
+import { releaseImpactApi } from "../api";
+import type { FirstGateResponse, MechanismStep, RangeChoice } from "../types";
 import {
   GATE_OUTCOME_WORDS,
   GATE_POSITION_WORDS,
@@ -27,7 +26,6 @@ import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
 import { ArmKey, Fold, KpiTile, SectionTop, StatePill, Tile, TileGrid, VerdictChip } from "./Visual";
 
-type Load = { rk: string; kind: "ok"; data: FirstGateResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
 const ON = "Move (ad baad mein)";
 const OFF = "Show (aaj jaisa)";
@@ -39,32 +37,7 @@ const OFF = "Show (aaj jaisa)";
  * the owner decides the trade, and nothing here says "remove the gate".
  */
 export default function FirstInvoiceGateSection({ range, onFail }: { range: RangeChoice; onFail: (e: unknown) => boolean }) {
-  const [attempt, setAttempt] = useState(0);
-  const [load, setLoad] = useState<Load | null>(null);
-  const rk = String(range);
-
-  useEffect(() => {
-    let cancelled = false;
-    releaseImpactApi
-      .firstInvoiceGate(range)
-      .then((data) => !cancelled && setLoad({ rk, kind: "ok", data }))
-      .catch((e) => {
-        if (cancelled || onFail(e)) return;
-        const reason = unavailableReason(e);
-        setLoad(reason ? { rk, kind: "unavailable", reason } : { rk, kind: "error", message: getErrorMessage(e, "Pehli invoice ke gate ka hisaab load nahi hua.") });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rk, range, attempt, onFail]);
-
-  const current = load?.rk === rk ? load : null;
-  const computing = current?.kind === "unavailable" && current.reason === "computing" && attempt < 3;
-  useEffect(() => {
-    if (!computing) return;
-    const t = window.setTimeout(() => setAttempt((a) => a + 1), 15_000);
-    return () => window.clearTimeout(t);
-  }, [computing, attempt]);
+  const { current, retry } = useSectionRead<FirstGateResponse>(releaseImpactApi.firstInvoiceGate, range, onFail, "Pehli invoice ke gate ka hisaab load nahi hua.", "first-invoice-gate");
 
   const data = current?.kind === "ok" ? current.data : null;
   const badge = SECOND_INVOICE_BADGE[data?.verdict.badge ?? "not_started"];
@@ -138,7 +111,7 @@ export default function FirstInvoiceGateSection({ range, onFail }: { range: Rang
         {current?.kind === "error" && (
           <div className={cx("statebox")}>
             <p>{current.message}</p>
-            <button type="button" className={cx("btn", "fill")} onClick={() => setAttempt((a) => a + 1)}>
+            <button type="button" className={cx("btn", "fill")} onClick={() => retry()}>
               <Icon name="refresh" />
               Dobara koshish
             </button>

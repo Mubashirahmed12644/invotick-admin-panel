@@ -62,7 +62,7 @@ export default function SplashInstantSection({
     releaseImpactApi.splashInstant,
     range,
     onFail,
-    "Splash test ka hisaab load nahi hua.",
+    "Splash test ka hisaab load nahi hua.", "splash-instant",
   );
   const data = current?.kind === "ok" ? current.data : null;
   const running =

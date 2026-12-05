@@ -17,7 +17,7 @@ const ROAD = ["press_1", "press_2", "press_3", "press_4", "forms_completed"];
  * under the floor of phones per arm is "data kam", and the business steps are shown per arm but never differenced.
  */
 export default function OnboardingArmsSection({ range, onFail }: { range: RangeChoice; onFail: (e: unknown) => boolean }) {
-  const { current, retry } = useSectionRead<OnboardingResponse>(releaseImpactApi.onboardingArms, range, onFail, "Onboarding ka hisaab load nahi hua.");
+  const { current, retry } = useSectionRead<OnboardingResponse>(releaseImpactApi.onboardingArms, range, onFail, "Onboarding ka hisaab load nahi hua.", "onboarding-arms");
   const data = current?.kind === "ok" ? current.data : null;
   const running = data && data.state === "running" && !data.truncated ? data : null;
   const [picked, setPicked] = useState<number | null>(null);

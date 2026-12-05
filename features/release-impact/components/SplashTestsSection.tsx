@@ -62,7 +62,7 @@ export default function SplashTestsSection({
     releaseImpactApi.splashTests,
     range,
     onFail,
-    "Splash tests ka hisaab load nahi hua.",
+    "Splash tests ka hisaab load nahi hua.", "splash-tests",
   );
   const data = current?.kind === "ok" ? current.data : null;
   const ad = data?.tests.find((t) => t.key === "ad");

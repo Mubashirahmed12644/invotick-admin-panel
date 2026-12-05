@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getErrorMessage } from "@/lib/api";
-import { releaseImpactApi, unavailableReason } from "../api";
-import type { RangeChoice, SecondInvoiceResponse, Unavailable } from "../types";
+import { useSectionRead } from "./Cohort157";
+import { releaseImpactApi } from "../api";
+import type { RangeChoice, SecondInvoiceResponse } from "../types";
 import {
   MECHANISM_WORDS,
   SECOND_INVOICE_BADGE,
@@ -24,7 +23,6 @@ import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
 import { ArmKey, Fold, KpiTile, SectionTop, StatePill, TileGrid, VerdictChip } from "./Visual";
 
-type Load = { rk: string; kind: "ok"; data: SecondInvoiceResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
 const ON = "Nudge ke saath";
 const OFF = "Bina nudge (control)";
@@ -35,32 +33,7 @@ const OFF = "Bina nudge (control)";
  * "not shipped" state and no number.
  */
 export default function SecondInvoiceSection({ range, onFail }: { range: RangeChoice; onFail: (e: unknown) => boolean }) {
-  const [attempt, setAttempt] = useState(0);
-  const [load, setLoad] = useState<Load | null>(null);
-  const rk = String(range);
-
-  useEffect(() => {
-    let cancelled = false;
-    releaseImpactApi
-      .secondInvoice(range)
-      .then((data) => !cancelled && setLoad({ rk, kind: "ok", data }))
-      .catch((e) => {
-        if (cancelled || onFail(e)) return;
-        const reason = unavailableReason(e);
-        setLoad(reason ? { rk, kind: "unavailable", reason } : { rk, kind: "error", message: getErrorMessage(e, "Doosri invoice ka hisaab load nahi hua.") });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rk, range, attempt, onFail]);
-
-  const current = load?.rk === rk ? load : null;
-  const computing = current?.kind === "unavailable" && current.reason === "computing" && attempt < 3;
-  useEffect(() => {
-    if (!computing) return;
-    const t = window.setTimeout(() => setAttempt((a) => a + 1), 15_000);
-    return () => window.clearTimeout(t);
-  }, [computing, attempt]);
+  const { current, retry } = useSectionRead<SecondInvoiceResponse>(releaseImpactApi.secondInvoice, range, onFail, "Doosri invoice ka hisaab load nahi hua.", "second-invoice");
 
   const data = current?.kind === "ok" ? current.data : null;
   const badge = SECOND_INVOICE_BADGE[data?.verdict.badge ?? "not_started"];
@@ -132,7 +105,7 @@ export default function SecondInvoiceSection({ range, onFail }: { range: RangeCh
         {current?.kind === "error" && (
           <div className={cx("statebox")}>
             <p>{current.message}</p>
-            <button type="button" className={cx("btn", "fill")} onClick={() => setAttempt((a) => a + 1)}>
+            <button type="button" className={cx("btn", "fill")} onClick={() => retry()}>
               <Icon name="refresh" />
               Dobara koshish
             </button>

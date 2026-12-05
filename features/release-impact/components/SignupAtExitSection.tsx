@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getErrorMessage } from "@/lib/api";
-import { releaseImpactApi, unavailableReason } from "../api";
-import type { MechanismStep, RangeChoice, SignupInviteResponse, Unavailable } from "../types";
+import { useSectionRead } from "./Cohort157";
+import { releaseImpactApi } from "../api";
+import type { MechanismStep, RangeChoice, SignupInviteResponse } from "../types";
 import {
   SECOND_INVOICE_BADGE,
   SIGNUP_LEVEL_WORDS,
@@ -23,7 +22,6 @@ import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
 import { ArmKey, Fold, KpiTile, SectionTop, StatePill, TileGrid, VerdictChip } from "./Visual";
 
-type Load = { rk: string; kind: "ok"; data: SignupInviteResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
 const ON = "Dawat ke saath";
 const OFF = "Bina dawat (holdout)";
@@ -34,32 +32,7 @@ const OFF = "Bina dawat (holdout)";
  * and no number.
  */
 export default function SignupAtExitSection({ range, onFail }: { range: RangeChoice; onFail: (e: unknown) => boolean }) {
-  const [attempt, setAttempt] = useState(0);
-  const [load, setLoad] = useState<Load | null>(null);
-  const rk = String(range);
-
-  useEffect(() => {
-    let cancelled = false;
-    releaseImpactApi
-      .signupAtExit(range)
-      .then((data) => !cancelled && setLoad({ rk, kind: "ok", data }))
-      .catch((e) => {
-        if (cancelled || onFail(e)) return;
-        const reason = unavailableReason(e);
-        setLoad(reason ? { rk, kind: "unavailable", reason } : { rk, kind: "error", message: getErrorMessage(e, "Signup at exit ka hisaab load nahi hua.") });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rk, range, attempt, onFail]);
-
-  const current = load?.rk === rk ? load : null;
-  const computing = current?.kind === "unavailable" && current.reason === "computing" && attempt < 3;
-  useEffect(() => {
-    if (!computing) return;
-    const t = window.setTimeout(() => setAttempt((a) => a + 1), 15_000);
-    return () => window.clearTimeout(t);
-  }, [computing, attempt]);
+  const { current, retry } = useSectionRead<SignupInviteResponse>(releaseImpactApi.signupAtExit, range, onFail, "Signup at exit ka hisaab load nahi hua.", "signup-at-exit");
 
   const data = current?.kind === "ok" ? current.data : null;
   const badge = SECOND_INVOICE_BADGE[data?.verdict.badge ?? "not_started"];
@@ -132,7 +105,7 @@ export default function SignupAtExitSection({ range, onFail }: { range: RangeCho
         {current?.kind === "error" && (
           <div className={cx("statebox")}>
             <p>{current.message}</p>
-            <button type="button" className={cx("btn", "fill")} onClick={() => setAttempt((a) => a + 1)}>
+            <button type="button" className={cx("btn", "fill")} onClick={() => retry()}>
               <Icon name="refresh" />
               Dobara koshish
             </button>

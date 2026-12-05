@@ -51,7 +51,7 @@ export default function SplashGuideSection({
     releaseImpactApi.splashGuide,
     range,
     onFail,
-    "Splash guide ka hisaab load nahi hua.",
+    "Splash guide ka hisaab load nahi hua.", "splash-guide",
   );
   const data = current?.kind === "ok" ? current.data : null;
   const running =

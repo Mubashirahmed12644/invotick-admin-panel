@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getErrorMessage } from "@/lib/api";
-import { releaseImpactApi, unavailableReason } from "../api";
+import { useSectionRead } from "./Cohort157";
+import { releaseImpactApi } from "../api";
 import type {
   LedgerReading,
   LedgerResponse,
   MechanismStep,
   RangeChoice,
-  Unavailable,
 } from "../types";
 import {
   LEDGER_FLAG_WORDS,
@@ -39,10 +37,6 @@ import {
   VerdictChip,
 } from "./Visual";
 
-type Load =
-  | { rk: string; kind: "ok"; data: LedgerResponse }
-  | { rk: string; kind: "unavailable"; reason: Unavailable }
-  | { rk: string; kind: "error"; message: string };
 
 const NEW = "Naya look (v2)";
 const OLD = "Purana look (v1)";
@@ -59,43 +53,7 @@ export default function LedgersSection({
   range: RangeChoice;
   onFail: (e: unknown) => boolean;
 }) {
-  const [attempt, setAttempt] = useState(0);
-  const [load, setLoad] = useState<Load | null>(null);
-  const rk = String(range);
-
-  useEffect(() => {
-    let cancelled = false;
-    releaseImpactApi
-      .ledgers(range)
-      .then((data) => !cancelled && setLoad({ rk, kind: "ok", data }))
-      .catch((e) => {
-        if (cancelled || onFail(e)) return;
-        const reason = unavailableReason(e);
-        setLoad(
-          reason
-            ? { rk, kind: "unavailable", reason }
-            : {
-                rk,
-                kind: "error",
-                message: getErrorMessage(e, "Ledgers ka hisaab load nahi hua."),
-              },
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rk, range, attempt, onFail]);
-
-  const current = load?.rk === rk ? load : null;
-  const computing =
-    current?.kind === "unavailable" &&
-    current.reason === "computing" &&
-    attempt < 3;
-  useEffect(() => {
-    if (!computing) return;
-    const t = window.setTimeout(() => setAttempt((a) => a + 1), 15_000);
-    return () => window.clearTimeout(t);
-  }, [computing, attempt]);
+  const { current, retry } = useSectionRead<LedgerResponse>(releaseImpactApi.ledgers, range, onFail, "Ledgers ka hisaab load nahi hua.", "ledgers");
 
   const data = current?.kind === "ok" ? current.data : null;
   const badge =
@@ -196,7 +154,7 @@ export default function LedgersSection({
             <button
               type="button"
               className={cx("btn", "fill")}
-              onClick={() => setAttempt((a) => a + 1)}
+              onClick={() => retry()}
             >
               <Icon name="refresh" />
               Dobara koshish

@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Navbar from "@/components/Navbar";
-import { getErrorMessage, isUnauthorizedError } from "@/lib/api";
+import { isUnauthorizedError } from "@/lib/api";
 import { clearAccessToken } from "@/lib/auth";
-import { releaseImpactApi, unavailableReason } from "../api";
-import type { RangeChoice, ReleaseImpactResponse, ScoreRow, Unavailable, Win } from "../types";
+import { releaseImpactApi } from "../api";
+import type { RangeChoice, ReleaseImpactResponse, ScoreRow, Win } from "../types";
 import {
   HOW_COUNTED,
   RELEASE_STATUS,
@@ -29,6 +29,9 @@ import {
 } from "../words";
 import { BalanceChart, CohortChart, DailyChart, FunnelChart, TimelineChart, seriesColour } from "./Charts";
 import { KpiTable } from "./KpiTable";
+import LoadStatsStrip from "./LoadStatsStrip";
+import { UpdatingNote, useSectionRead } from "./Cohort157";
+import { loadStats } from "../loadStats";
 import FirstInvoiceFormsSection from "./FirstInvoiceFormsSection";
 import FirstInvoiceGateSection from "./FirstInvoiceGateSection";
 import AdsSdkSection from "./AdsSdkSection";
@@ -49,12 +52,6 @@ const RANGES: { r: RangeChoice; label: string }[] = [
   { r: 30, label: "Pichhle 30 din" },
 ];
 
-const AUTO_RETRIES = 3;
-
-type Load =
-  | { rk: string; kind: "ok"; data: ReleaseImpactResponse }
-  | { rk: string; kind: "unavailable"; reason: Unavailable }
-  | { rk: string; kind: "error"; message: string };
 
 /**
  * The Release Impact page (decisions 0228 round one and 0229; the approved mockup of 2026-10-19). Read only: the
@@ -65,10 +62,12 @@ export default function ReleaseImpactPage() {
   const router = useRouter();
   const [range, setRange] = useState<RangeChoice>("since");
   const [win, setWin] = useState<Win>("24h");
-  const [attempt, setAttempt] = useState(0);
-  const [load, setLoad] = useState<Load | null>(null);
+  // A new run of load statistics when the page opens (before the sections' own requests start).
+  useState(() => {
+    loadStats.start();
+    return 0;
+  });
   const [silence, setSilence] = useState<{ status: string; summary: string } | null>(null);
-  const rk = String(range);
 
   const onFail = useCallback(
     (e: unknown): boolean => {
@@ -82,26 +81,15 @@ export default function ReleaseImpactPage() {
     [router],
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    releaseImpactApi
-      .get(range)
-      .then((data) => !cancelled && setLoad({ rk, kind: "ok", data }))
-      .catch((e) => {
-        if (cancelled || onFail(e)) return;
-        const reason = unavailableReason(e);
-        setLoad(reason ? { rk, kind: "unavailable", reason } : { rk, kind: "error", message: getErrorMessage(e, "Release Impact load nahi hua.") });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rk, range, attempt, onFail]);
+  // The main report reads like every section (owner, 2026-12-05): the last answer from this browser at once, short bounded
+  // retries, never a spinner that waits for ever.
+  const { current, retry } = useSectionRead<ReleaseImpactResponse>(releaseImpactApi.get, range, onFail, "Release Impact load nahi hua.", "main report");
 
   // The silence check lives in the Health Centre; this page shows only one strip and the way there (mockup frame 5).
   useEffect(() => {
     let cancelled = false;
-    releaseImpactApi
-      .silence()
+    loadStats
+      .track("health strip", () => releaseImpactApi.silence())
       .then((s) => !cancelled && setSilence(s))
       .catch(() => undefined);
     return () => {
@@ -109,18 +97,6 @@ export default function ReleaseImpactPage() {
     };
   }, []);
 
-  const current = load?.rk === rk ? load : null;
-  const computing = current?.kind === "unavailable" && current.reason === "computing" && attempt < AUTO_RETRIES;
-  useEffect(() => {
-    if (!computing) return;
-    const t = window.setTimeout(() => setAttempt((a) => a + 1), 15_000);
-    return () => window.clearTimeout(t);
-  }, [computing, attempt]);
-
-  const retry = () => {
-    if (current?.kind !== "ok") setLoad(null);
-    setAttempt((a) => a + 1);
-  };
   const data = current?.kind === "ok" ? current.data : null;
 
   return (
@@ -130,6 +106,7 @@ export default function ReleaseImpactPage() {
         <Navbar title="Release Impact" />
         <section className="content-wrap">
           <div className={cx("root")}>
+            <LoadStatsStrip />
             <header className={cx("top")}>
               <h1>Release Impact</h1>
               <p className={cx("lead")}>Har release: behtar ya bura, kitna, aur ab kya karein.</p>
@@ -162,8 +139,8 @@ export default function ReleaseImpactPage() {
                     aria-label="Kis dauran ke phones"
                     value={String(range)}
                     onChange={(e) => {
+                      loadStats.start();
                       setRange(e.target.value === "since" ? "since" : (Number(e.target.value) as RangeChoice));
-                      setAttempt(0);
                     }}
                   >
                     {RANGES.map((r) => (
@@ -218,7 +195,20 @@ export default function ReleaseImpactPage() {
                 {current.reason === "computing" && <Skeleton />}
               </>
             )}
-            {data && <Answer data={data} win={win} onRetry={retry} range={range} onFail={onFail} />}
+            {data && <UpdatingNote on={current?.kind === "ok" && current.fromMemory === true} />}
+            {data && <Answer data={data} win={win} onRetry={retry} />}
+            {/* Every section reads on its own, from the first paint: none waits for the main report or for another section. */}
+            <SecondInvoiceSection range={range} onFail={onFail} />
+            <SignupAtExitSection range={range} onFail={onFail} />
+            <FirstInvoiceGateSection range={range} onFail={onFail} />
+            <FirstInvoiceFormsSection range={range} onFail={onFail} />
+            <LedgersSection range={range} onFail={onFail} />
+            <AdsSdkSection range={range} onFail={onFail} />
+            <OnboardingArmsSection range={range} onFail={onFail} />
+            <SplashInstantSection range={range} onFail={onFail} />
+            <SplashGuideSection range={range} onFail={onFail} />
+            <SplashTestsSection range={range} onFail={onFail} />
+            {data && <OtherSections />}
 
             <Fold hint="poore page ke liye">
               <ul>
@@ -243,7 +233,7 @@ function Waiting() {
       <div className={cx("strip", "info")} role="status">
         <span className={cx("spin")} aria-hidden="true" />
         <span>
-          <b className={cx("t")}>Hisaab ho raha hai…</b> Ye bhaari hisaab hai: server 15 second tak le sakta hai. Adhura number kabhi nahi dikhaya jata.
+          <b className={cx("t")}>Hisaab aa raha hai…</b> Aam taur par 1-2 second; server ne naya hisaab shuru kiya ho to 15 second tak. Har hissa apne aap aata hai, ek doosre ka intezar nahi karta. Adhura number kabhi nahi dikhaya jata.
         </span>
       </div>
       <Skeleton />
@@ -280,7 +270,7 @@ function Meta({ data }: { data: ReleaseImpactResponse | null }) {
 
 const label = (name: string, code: number) => `${name} (${code})`;
 
-function Answer({ data, win, onRetry, range, onFail }: { data: ReleaseImpactResponse; win: Win; onRetry: () => void; range: RangeChoice; onFail: (e: unknown) => boolean }) {
+function Answer({ data, win, onRetry }: { data: ReleaseImpactResponse; win: Win; onRetry: () => void }) {
   if (data.truncated) {
     return (
       <div className={cx("strip", "warn")} role="alert">
@@ -305,17 +295,6 @@ function Answer({ data, win, onRetry, range, onFail }: { data: ReleaseImpactResp
       <TimelineCard data={data} />
       <ScorecardCard data={data} win={win} />
       <SectionCard data={data} win={win} />
-      <SecondInvoiceSection range={range} onFail={onFail} />
-      <SignupAtExitSection range={range} onFail={onFail} />
-      <FirstInvoiceGateSection range={range} onFail={onFail} />
-      <FirstInvoiceFormsSection range={range} onFail={onFail} />
-      <LedgersSection range={range} onFail={onFail} />
-      <AdsSdkSection range={range} onFail={onFail} />
-      <OnboardingArmsSection range={range} onFail={onFail} />
-      <SplashInstantSection range={range} onFail={onFail} />
-      <SplashGuideSection range={range} onFail={onFail} />
-      <SplashTestsSection range={range} onFail={onFail} />
-      <OtherSections />
     </>
   );
 }

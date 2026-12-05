@@ -44,7 +44,7 @@ export default function AdsSdkSection({
     releaseImpactApi.adsSdk,
     range,
     onFail,
-    "Ads SDK ka hisaab load nahi hua.",
+    "Ads SDK ka hisaab load nahi hua.", "ads-sdk",
   );
   const data = current?.kind === "ok" ? current.data : null;
   const running =

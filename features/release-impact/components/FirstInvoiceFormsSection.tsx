@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getErrorMessage } from "@/lib/api";
-import { releaseImpactApi, unavailableReason } from "../api";
-import type { FirstFormsResponse, FormsComparison, MechanismStep, RangeChoice, Unavailable } from "../types";
+import { useState } from "react";
+import { useSectionRead } from "./Cohort157";
+import { releaseImpactApi } from "../api";
+import type { FirstFormsResponse, FormsComparison, MechanismStep, RangeChoice } from "../types";
 import {
   FORMS_ARM_WORDS,
   FORMS_STEP_WORDS,
@@ -26,7 +26,6 @@ import { KpiTable } from "./KpiTable";
 import { Icon, cx } from "./shared";
 import { ArmKey, Fold, KpiTile, SectionTop, StatePill, Tile, TileGrid, VerdictChip } from "./Visual";
 
-type Load = { rk: string; kind: "ok"; data: FirstFormsResponse } | { rk: string; kind: "unavailable"; reason: Unavailable } | { rk: string; kind: "error"; message: string };
 
 /** The section's badge: a breach anywhere wins, then a better comparison, then thin. */
 function overall(d: FirstFormsResponse | null): string {
@@ -44,32 +43,7 @@ function overall(d: FirstFormsResponse | null): string {
  * new phone is dealt by either switch (both code defaults deal nobody) it shows the honest "not started" state.
  */
 export default function FirstInvoiceFormsSection({ range, onFail }: { range: RangeChoice; onFail: (e: unknown) => boolean }) {
-  const [attempt, setAttempt] = useState(0);
-  const [load, setLoad] = useState<Load | null>(null);
-  const rk = String(range);
-
-  useEffect(() => {
-    let cancelled = false;
-    releaseImpactApi
-      .firstInvoiceForms(range)
-      .then((data) => !cancelled && setLoad({ rk, kind: "ok", data }))
-      .catch((e) => {
-        if (cancelled || onFail(e)) return;
-        const reason = unavailableReason(e);
-        setLoad(reason ? { rk, kind: "unavailable", reason } : { rk, kind: "error", message: getErrorMessage(e, "Pehli invoice ke forms ka hisaab load nahi hua.") });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rk, range, attempt, onFail]);
-
-  const current = load?.rk === rk ? load : null;
-  const computing = current?.kind === "unavailable" && current.reason === "computing" && attempt < 3;
-  useEffect(() => {
-    if (!computing) return;
-    const t = window.setTimeout(() => setAttempt((a) => a + 1), 15_000);
-    return () => window.clearTimeout(t);
-  }, [computing, attempt]);
+  const { current, retry } = useSectionRead<FirstFormsResponse>(releaseImpactApi.firstInvoiceForms, range, onFail, "Pehli invoice ke forms ka hisaab load nahi hua.", "first-invoice-forms");
 
   const data = current?.kind === "ok" ? current.data : null;
   const key = overall(data);
@@ -120,7 +94,7 @@ export default function FirstInvoiceFormsSection({ range, onFail }: { range: Ran
         {current?.kind === "error" && (
           <div className={cx("statebox")}>
             <p>{current.message}</p>
-            <button type="button" className={cx("btn", "fill")} onClick={() => setAttempt((a) => a + 1)}>
+            <button type="button" className={cx("btn", "fill")} onClick={() => retry()}>
               <Icon name="refresh" />
               Dobara koshish
             </button>
