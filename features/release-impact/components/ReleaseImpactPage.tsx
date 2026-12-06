@@ -63,6 +63,8 @@ export default function ReleaseImpactPage() {
   const router = useRouter();
   const [range, setRange] = useState<RangeChoice>("since");
   const [win, setWin] = useState<Win>("24h");
+  // The main section's release (decision 0261): null = the newest live release, which the page opens on.
+  const [release, setRelease] = useState<number | null>(null);
   // A new run of load statistics when the page opens (before the sections' own requests start).
   useState(() => {
     loadStats.start();
@@ -84,7 +86,15 @@ export default function ReleaseImpactPage() {
 
   // The main report reads like every section (owner, 2026-12-05): the last answer from this browser at once, short bounded
   // retries, never a spinner that waits for ever.
-  const { current, retry } = useSectionRead<ReleaseImpactResponse>(releaseImpactApi.get, range, onFail, "Release Impact load nahi hua.", "main report");
+  const readMain = useCallback((r: RangeChoice) => releaseImpactApi.get(r, release), [release]);
+  const { current, retry } = useSectionRead<ReleaseImpactResponse>(
+    readMain,
+    range,
+    onFail,
+    "Release Impact load nahi hua.",
+    release == null ? "main report" : `main report ${release}`,
+    release == null ? "" : String(release),
+  );
 
   // The silence check lives in the Health Centre; this page shows only one strip and the way there (mockup frame 5).
   useEffect(() => {
@@ -203,7 +213,7 @@ export default function ReleaseImpactPage() {
               </>
             )}
             {data && <UpdatingNote on={current?.kind === "ok" && current.fromMemory === true} />}
-            {data && <Answer data={data} win={win} onRetry={retry} />}
+            {data && <Answer data={data} win={win} onRetry={retry} onPick={(code) => { loadStats.start(); setRelease(code); }} />}
             {/* Every section reads on its own, from the first paint: none waits for the main report or for another section. */}
             <SecondInvoiceSection range={range} onFail={onFail} />
             <SignupAtExitSection range={range} onFail={onFail} />
@@ -278,7 +288,7 @@ function Meta({ data }: { data: ReleaseImpactResponse | null }) {
 
 const label = (name: string, code: number) => `${name} (${code})`;
 
-function Answer({ data, win, onRetry }: { data: ReleaseImpactResponse; win: Win; onRetry: () => void }) {
+function Answer({ data, win, onRetry, onPick }: { data: ReleaseImpactResponse; win: Win; onRetry: () => void; onPick: (code: number | null) => void }) {
   if (data.truncated) {
     return (
       <div className={cx("strip", "warn")} role="alert">
@@ -300,7 +310,7 @@ function Answer({ data, win, onRetry }: { data: ReleaseImpactResponse; win: Win;
           </button>
         </div>
       )}
-      <TimelineCard data={data} />
+      <TimelineCard data={data} onPick={onPick} />
       <ScorecardCard data={data} win={win} />
       <SectionCard data={data} win={win} />
     </>
@@ -309,11 +319,14 @@ function Answer({ data, win, onRetry }: { data: ReleaseImpactResponse; win: Win;
 
 // ── the timeline ──
 
-function TimelineCard({ data }: { data: ReleaseImpactResponse }) {
+function TimelineCard({ data, onPick }: { data: ReleaseImpactResponse; onPick: (code: number | null) => void }) {
   const tl = data.timeline;
   const last = tl.days.length - 1;
   const total = tl.totals[last] ?? 0;
-  const chips = [...data.releases, data.planned];
+  // Newest first (owner, 2026-12-06: the latest release first); the planned card leads as the next one.
+  const chips = [data.planned, ...[...data.releases].reverse()];
+  const latest = data.releases[data.releases.length - 1]?.code;
+  const codes = new Set(data.releases.map((r) => r.code));
   return (
     <section className={cx("card")} aria-labelledby="ri-tl">
       <div className={cx("hd")}>
@@ -347,11 +360,15 @@ function TimelineCard({ data }: { data: ReleaseImpactResponse }) {
           {chips.map((r) => {
             const staged = r.comparison === "staged";
             const planned = r.comparison === "planned";
-            return (
-              <div key={r.code} className={cx("rel", r.current && "sel", planned && "plan")}>
+            const isLatest = r.code === latest;
+            // A card opens its own section when the release before it is listed too (1.5.0's 113 is not).
+            const pickable = !planned && r.previous != null && codes.has(r.previous);
+            const body = (
+              <>
                 <span className={cx("rn")}>
                   {r.current && <Icon name="flag" />}
                   {r.name} <small>({planned ? `${r.code}+` : r.code})</small>
+                  {isLatest && <span className={cx("latest")}>latest</span>}
                 </span>
                 <span className={cx("rd")}>{planned ? "abhi cut nahi" : `${day(r.productionAt)}${r.dateUncertain ? " ?" : ""}`}</span>
                 <span className={cx("rd")}>
@@ -360,8 +377,24 @@ function TimelineCard({ data }: { data: ReleaseImpactResponse }) {
                 </span>
                 <span className={cx("rc", staged || planned ? "ok" : "hmm")}>
                   <Icon name={staged || planned ? "check" : "warn"} />
-                  {planned ? "random holdout (taiyari)" : staged ? `saath saath: ${r.code} bamuqabla ${r.previous}` : "sirf pehle / baad"}
+                  {planned ? "random holdout (taiyari)" : staged ? `saath saath: ${r.code} bamuqabla ${r.previous}` : `apne pehle din bamuqabla ${r.previous} ke apne pehle din`}
                 </span>
+              </>
+            );
+            return pickable ? (
+              <button
+                key={r.code}
+                type="button"
+                className={cx("rel", r.current && "sel")}
+                aria-pressed={r.current}
+                title={`${r.name} ka section kholein`}
+                onClick={() => onPick(isLatest ? null : r.code)}
+              >
+                {body}
+              </button>
+            ) : (
+              <div key={r.code} className={cx("rel", r.current && "sel", planned && "plan")}>
+                {body}
               </div>
             );
           })}
@@ -463,7 +496,8 @@ function ScorecardCard({ data, win }: { data: ReleaseImpactResponse; win: Win })
         </div>
         <p className={cx("small", "mut")}>
           Purane column ({sc.columns.filter((c) => c.kind === "before_after").map((c) => c.code).join(", ") || "—"}) apne pehle 7 din ke hain, pehle/baad,
-          &quot;jura hua&quot;. Dhaaridar qatar = jis ka source abhi nahi (Play ke ANR aur crash version-wise: chhota naya table aur aap ki ijazat chahiye).
+          &quot;jura hua&quot;.
+          {sc.columns.some((c) => c.kind === "own_days") && " Aakhri do column bhi apne apne pehle din ke, dono ek hi umar par (release 99 % par ek dum gayi)."} Dhaaridar qatar = jis ka source abhi nahi (Play ke ANR aur crash version-wise: chhota naya table aur aap ki ijazat chahiye).
         </p>
       </Fold>
     </section>
@@ -508,6 +542,34 @@ function ScoreLine({ r, data }: { r: ScoreRow; data: ReleaseImpactResponse }) {
 
 // ── the section ──
 
+/**
+ * What each release changed, for the section's "Badlav" line, with links to the sections that read each feature on its own
+ * (decision 0261: the main section is the release as a whole; a feature's arms are read in its own section, never here).
+ */
+const CHANGES: Record<number, { what: string; links: { href: string; label: string }[] }> = {
+  117: { what: "release overview (support icon, paywall ka sawal, sync, ANR…)", links: [] },
+  118: { what: "doosri invoice ke nudges", links: [{ href: "#ri-second", label: "Doosri invoice" }] },
+  119: {
+    what: "exit par signup ki dawat, pehli invoice ka gate aur forms",
+    links: [
+      { href: "#ri-signup", label: "Signup at exit" },
+      { href: "#ri-gate", label: "Pehli invoice gate" },
+      { href: "#ri-forms", label: "Pehli invoice forms" },
+    ],
+  },
+  120: { what: "Ledgers ka naya look (Remote Config ke peeche)", links: [{ href: "#ri-ledgers", label: "Ledgers" }] },
+  121: {
+    what: "Next-Gen ads SDK, inline pehli invoice, splash foran shuru, splash guide (ad roka ya dikhaya, khud ya haath se), premium save sheet",
+    links: [
+      { href: "#ri-ads", label: "Ads SDK" },
+      { href: "#ri-onboarding", label: "Onboarding" },
+      { href: "#ri-splash", label: "Splash foran shuru" },
+      { href: "#ri-guide", label: "Splash guide" },
+      { href: "#ri-splash-tests", label: "Guide ke do test" },
+    ],
+  },
+};
+
 function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
   const s = data.section;
   const nameA = label(s.currentName, s.current);
@@ -525,6 +587,10 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
   const errorsRow = kpi("errors_seen");
   const empty = s.balance.a === 0 && (errorsRow?.a?.n ?? 0) === 0;
   const chip = sectionChip("running", s.recommendation, red.length > 0);
+  const isLatest = s.current === data.releases[data.releases.length - 1]?.code;
+  const change = CHANGES[s.current];
+  const read7 = s.readDates.find((d) => d.label === "7d");
+  const hours = Math.round((new Date(s.windowA.to).getTime() - new Date(s.windowA.from).getTime()) / 3_600_000);
   return (
     <section className={cx("card", "sec", s.status === "broken" && "broken")} aria-labelledby="ri-sec">
       <div className={cx("secHead")}>
@@ -533,6 +599,7 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
           title={`${nameA} bamuqabla ${nameB}`}
           facts={
             <>
+              {isLatest && <span className={cx("latest")}>latest</span>}
               <span>
                 <Icon name="phone" />
                 Android
@@ -562,6 +629,25 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
             </>
           }
         />
+        {s.ownDays && (
+          <div className={cx("strip", "info")}>
+            <Icon name="cal" />
+            <span>
+              <b className={cx("t")}>{`Dono release apne apne pehle ${hours >= 48 ? `${Math.floor(hours / 24)} din` : `${hours} ghante`} par.`}</b>
+              {`${nameA}: ${dayTime(s.windowA.from)} se (jab pehle asli phone par khula). ${nameB}: apne pehle din, ${dayTime(s.windowB.from)} se, utna hi waqt. `}
+              Release 99 % par ek dum gayi, is liye us ke baad naye phone ko purana build milta hi nahi: &quot;unhi dinon&quot; ka muqabla mumkin nahi. Is liye pehle / baad, &quot;jura hua&quot;; &quot;is ne kiya&quot; nahi. Upar tareekh ka chunav is section ko nahi, sirf timeline ko badalta hai.
+            </span>
+          </div>
+        )}
+        {s.ownDays && (
+          <div className={cx("strip", "neu")}>
+            <Icon name="info" />
+            <span>
+              {`Abhi poore: 24 ghante wale ${fmt(s.ladder.firstOpensA)} naye phone (${s.currentName}) aur ${fmt(s.ladder.firstOpensB)} (${s.previousName}); rang ke liye har taraf kam az kam 200. `}
+              {read7 && read7.state === "next" ? `7 din wale number ${day(read7.at)} ke baad aana shuru honge; tab tak "data kam".` : "7 din wale number sirf un phones par jin ke 7 din poore hue."}
+            </span>
+          </div>
+        )}
         {balance && (
           <div className={cx("strip", "warn")}>
             <Icon name="warn" />
@@ -631,7 +717,18 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
         <Fold hint="declared umeed, nateeja, har KPI, ginti, hudood">
           <div className={cx("facts")}>
             <span>
-              Badlav: <b>release overview</b> (support icon, paywall ka sawal, sync, ANR…)
+              Badlav: <b>{change ? change.what : "release overview"}</b>
+              {change?.links.length ? (
+                <>
+                  {" · har feature apne section mein: "}
+                  {change.links.map((l, i) => (
+                    <span key={l.href}>
+                      {i > 0 && ", "}
+                      <a href={l.href}>{l.label}</a>
+                    </span>
+                  ))}
+                </>
+              ) : null}
             </span>
             <span>{comparisonWords(s.comparison)}</span>
             <span>Release ka ek maqsad nahi, is liye Behtar/Bura nahi</span>
@@ -670,7 +767,7 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
           {!empty && (
             <>
               <div className={cx("charts")}>
-                <BalanceChart b={s.balance} nameA={nameA} nameB={nameB} />
+                {!s.ownDays && <BalanceChart b={s.balance} nameA={nameA} nameB={nameB} />}
                 <DailyChart points={s.daily} nameA={nameA} nameB={nameB} releaseDay={cur?.productionAt ?? null} />
               </div>
               <KpiTable kpis={s.kpis} nameA={nameA} nameB={nameB} />
@@ -684,6 +781,11 @@ function SectionCard({ data, win }: { data: ReleaseImpactResponse; win: Win }) {
               <li>Ad ki kamai hamare apne ad_impression_value se; AdMob ki apni kamai abhi nahi milai.</li>
               <li>Premium ke kharidar bohat kam: paywall aur LTV ka premium hissa mahino &quot;data kam&quot; rahega.</li>
               <li>Staged rollout mein Play chunta hai kis ko naya build mile: &quot;jura hua (mazboot)&quot;, &quot;is ne kiya&quot; nahi.</li>
+              {s.ownDays && (
+                <li>
+                  Pehle / baad: dono release alag hafton ke naye installs. Mausam, mulk ka mix, ad ki mandi aur hamare apne ishtehar badal sakte hain, is liye farq &quot;jura hua&quot; hai. {s.previousName} ke phone bhi usi umar par gine jate hain jo {s.currentName} ki aaj hai.
+                </li>
+              )}
             </ul>
           </div>
         </Fold>

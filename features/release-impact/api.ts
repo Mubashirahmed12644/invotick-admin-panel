@@ -11,9 +11,13 @@ export function rangeQuery(r: RangeChoice, now: Date = new Date()): string {
 }
 
 export const releaseImpactApi = {
-  /** One read. A 503 is this endpoint's own answer ("computing", "busy", "too slow"), not a fault. */
-  get(r: RangeChoice) {
-    return apiRequest<ReleaseImpactResponse>(`${BASE}${rangeQuery(r)}`, { expectedStatuses: [503] });
+  /**
+   * One read. A 503 is this endpoint's own answer ("computing", "busy", "too slow"), not a fault. [release]: the main
+   * section's release by versionCode (decision 0261); absent = the newest listed release.
+   */
+  get(r: RangeChoice, release: number | null = null) {
+    const q = rangeQuery(r) + (release != null ? `&release=${release}` : "");
+    return apiRequest<ReleaseImpactResponse>(`${BASE}${q}`, { expectedStatuses: [503] });
   },
 
   /** The "Doosri invoice" section (decision 0227): its own read and cache; the last 30 days unless a range is picked. */

@@ -78,7 +78,8 @@ export interface Kpi {
 export interface ScoreColumn {
   code: number;
   name: string;
-  kind: "before_after" | "same_days";
+  /** `own_days` (decision 0261): each side on its own first days, the same length. */
+  kind: "before_after" | "same_days" | "own_days";
   from: string;
   to: string;
 }
@@ -112,7 +113,8 @@ export interface Balance {
   lo: number | null;
   hi: number | null;
   rolloutPercent: number | null;
-  state: "ok" | "failed" | "thin" | "no_rollout";
+  /** `own_days` (0261): two different windows, no share to check; a and b are each side's new installs. */
+  state: "ok" | "failed" | "thin" | "no_rollout" | "own_days";
 }
 
 export interface LadderStep {
@@ -174,6 +176,10 @@ export interface Section {
   currentName: string;
   previousName: string;
   comparison: "staged" | "before_after";
+  /** The first opens each side reads: one window twice when staged, each build's own first days otherwise (0261). */
+  windowA: { from: string; to: string };
+  windowB: { from: string; to: string };
+  ownDays: boolean;
   balance: Balance;
   ladder: Ladder;
   kpis: Kpi[];

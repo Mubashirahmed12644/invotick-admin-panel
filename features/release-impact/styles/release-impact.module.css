@@ -93,6 +93,11 @@
 .rel { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; gap: 3px; background: var(--card); min-width: 0 }
 .rel.sel { outline: 2px solid var(--arm-a); outline-offset: -1px; background: var(--s-low) }
 .rel.plan { border-style: dashed; background: transparent }
+/* Decision 0261: a release card with a section of its own is a button that opens it. */
+button.rel { font: inherit; color: inherit; text-align: left; cursor: pointer }
+button.rel:hover { background: var(--s-low) }
+button.rel:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px }
+.latest { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; padding: 1px 8px; border-radius: 999px; background: var(--primary-c); color: var(--on-primary-c); vertical-align: 1px }
 .rn { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
 .rn small { font-weight: 600; font-size: 11.5px; color: var(--muted) }
 .rd { font-size: 12px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap }

@@ -74,13 +74,15 @@ export function useSectionRead<T>(
   onFail: (e: unknown) => boolean,
   failText: string,
   name: string = failText,
+  /** Extra identity of the read beyond the range (the main report's chosen release, decision 0261). */
+  variant: string = "",
 ): { current: Load<T> | null; retry: () => void; updating: boolean; gaveUp: boolean } {
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load<T> | null>(null);
   /** `${rk}:${attempt}` of the last request that has answered (an answer or an error); pending while it differs. */
   const [answered, setAnswered] = useState<string | null>(null);
   const [lastReason, setLastReason] = useState<Unavailable | null>(null);
-  const rk = String(range);
+  const rk = variant ? `${String(range)}|${variant}` : String(range);
   const memKey = `${name}:${rk}`;
   // A new range starts from that range's last answer in this browser, if any (after the first paint: never a hydration mismatch).
   useEffect(() => {
