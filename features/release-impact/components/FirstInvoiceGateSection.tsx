@@ -1,5 +1,6 @@
 "use client";
 
+import { byWin, useWin } from "./WinContext";
 import { useSectionRead } from "./Cohort157";
 import { releaseImpactApi } from "../api";
 import type { FirstGateResponse, MechanismStep, RangeChoice } from "../types";
@@ -309,6 +310,9 @@ function PriceBlock({ data, hideAsk }: { data: FirstGateResponse; hideAsk?: bool
 
 /** The visible part: the big numbers, the price as a question, and where the dashboard dialog ended up. */
 function Glance({ data, kpi }: { data: FirstGateResponse; kpi: (id: string) => import("../types").Kpi | undefined }) {
+  const win = useWin();
+  const g1 = kpi(byWin("g1", win)) ?? kpi("g1_24h");
+  const made = kpi(byWin("created", win)) ?? kpi("created_24h");
   const p = data.price;
   const per = (v: number | null) => (v == null ? "—" : `$${v.toFixed(2)}`);
   const moved = Object.entries(data.movedResults).filter(([, v]) => v > 0);
@@ -318,8 +322,8 @@ function Glance({ data, kpi }: { data: FirstGateResponse; kpi: (id: string) => i
     <>
       <ArmKey a={`${ON} · ${fmt(data.population.move)} phones`} b={`${OFF} · ${fmt(data.population.show)} phones`} />
       <TileGrid>
-        {kpi("g1_24h") && <KpiTile hero k={kpi("g1_24h")!} wordsFor={gateRowWords} target="Umeed: ASLI invoice zyada (plan: invoice bani 18 % se +4 pt)" />}
-        {kpi("created_24h") && <KpiTile k={kpi("created_24h")!} wordsFor={gateRowWords} />}
+        {g1 && <KpiTile hero k={g1} wordsFor={gateRowWords} target="Umeed: ASLI invoice zyada (plan: invoice bani 18 % se +4 pt)" />}
+        {made && <KpiTile k={made} wordsFor={gateRowWords} />}
         <Tile
           label={`Ad ki kamai fi 1,000 naye phones, ${p.horizonDays} din`}
           title="Qeemat: rang nahi, sauda aap ka faisla hai"

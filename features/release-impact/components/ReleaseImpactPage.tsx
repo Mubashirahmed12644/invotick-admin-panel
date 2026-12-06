@@ -42,6 +42,7 @@ import SplashTestsSection from "./SplashTestsSection";
 import SplashInstantSection from "./SplashInstantSection";
 import SecondInvoiceSection from "./SecondInvoiceSection";
 import SignupAtExitSection from "./SignupAtExitSection";
+import { WinContext } from "./WinContext";
 import { Icon, StatusPill, cx } from "./shared";
 import { ArmKey, CountChip, Fold, KpiTile, SectionTop, TileGrid, VerdictChip } from "./Visual";
 
@@ -105,6 +106,7 @@ export default function ReleaseImpactPage() {
       <div className="app-main">
         <Navbar title="Release Impact" />
         <section className="content-wrap">
+          <WinContext.Provider value={win}>
           <div className={cx("root")}>
             <LoadStatsStrip />
             <header className={cx("top")}>
@@ -114,18 +116,23 @@ export default function ReleaseImpactPage() {
             </header>
 
             <div className={cx("filters")} role="toolbar" aria-label="Filters">
-              <div className={cx("fgrp")} role="group" aria-label="Platform">
-                <button type="button" className={cx("chip")} aria-pressed="true">
+              {/* Not buttons: nothing here can be switched (owner, 2026-12-06: a button that changes nothing is a toy). */}
+              <div className={cx("fgrp")} aria-label="Platform">
+                <span className={cx("chip")} title="Ye page abhi sirf Android ke phones padhta hai. iPhone ki apni qatar neeche timeline mein hai, kyunke naye iPhone bohat kam hain.">
                   <Icon name="phone" />
-                  Android
-                </button>
-                <button type="button" className={cx("chip")} disabled aria-pressed="false" title="iOS alag qatar: abhi naye iPhone bohat kam">
-                  iOS <small>n kam</small>
-                </button>
+                  Sirf Android
+                </span>
               </div>
               <div className={cx("fgrp")} role="group" aria-label="Waqt: ASLI invoice ki kaunsi reading">
                 {(["24h", "7d"] as Win[]).map((w) => (
-                  <button key={w} type="button" className={cx("chip")} aria-pressed={win === w} onClick={() => setWin(w)}>
+                  <button
+                    key={w}
+                    type="button"
+                    className={cx("chip")}
+                    aria-pressed={win === w}
+                    title={w === "24h" ? "Pehle 24 ghante ki reading: isi par faisla hota hai" : "Pehle 7 din ki reading: sirf parhne ke liye, faisla nahi"}
+                    onClick={() => setWin(w)}
+                  >
                     {w === "24h" ? "24 ghante" : "7 din"}
                   </button>
                 ))}
@@ -221,6 +228,7 @@ export default function ReleaseImpactPage() {
               </ul>
             </Fold>
           </div>
+          </WinContext.Provider>
         </section>
       </div>
     </main>

@@ -1,5 +1,6 @@
 "use client";
 
+import { byWin, useWin } from "./WinContext";
 import { useState } from "react";
 import { useSectionRead } from "./Cohort157";
 import { releaseImpactApi } from "../api";
@@ -245,6 +246,9 @@ function ComparisonGlance({ c }: { c: FormsComparison }) {
   const chip = sectionChip("running", c.recommendation, c.verdict.breached.length > 0);
   const { nameA, nameB, shortA, shortB } = armNames(c);
   const kpi = (id: string) => c.kpis.find((k) => k.id === id);
+  const win = useWin();
+  const g1 = kpi(byWin("g1", win)) ?? kpi("g1_24h");
+  const made = kpi(byWin("created", win)) ?? kpi("created_24h");
   const badge = SECOND_INVOICE_BADGE[c.verdict.badge];
   const hasPrice = c.adUsdPer1000Variant != null || c.adUsdPer1000Control != null;
   const per = (v: number | null) => (v == null ? "—" : `$${v.toFixed(2)}`);
@@ -286,8 +290,8 @@ function ComparisonGlance({ c }: { c: FormsComparison }) {
       )}
       <ArmKey a={`${shortA} · ${fmt(c.variantPhones)} phones`} b={`${shortB} · ${fmt(c.controlPhones)} phones`} />
       <TileGrid>
-        {kpi("g1_24h") && <KpiTile hero k={kpi("g1_24h")!} wordsFor={formsRowWords} target="Umeed: +4 pt (18 % se 22 %)" />}
-        {kpi("created_24h") && <KpiTile k={kpi("created_24h")!} wordsFor={formsRowWords} />}
+        {g1 && <KpiTile hero k={g1} wordsFor={formsRowWords} target="Umeed: +4 pt (18 % se 22 %)" />}
+        {made && <KpiTile k={made} wordsFor={formsRowWords} />}
         {kpi("time_to_invoice") && <KpiTile k={kpi("time_to_invoice")!} wordsFor={formsRowWords} />}
         {kpi("return_d2_7") && <KpiTile k={kpi("return_d2_7")!} wordsFor={formsRowWords} />}
         {hasPrice && (

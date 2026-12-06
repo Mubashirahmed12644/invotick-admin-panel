@@ -1,5 +1,6 @@
 "use client";
 
+import { byWin, useWin } from "./WinContext";
 import { releaseImpactApi } from "../api";
 import type { GuideResponse, RangeChoice } from "../types";
 import {
@@ -59,6 +60,7 @@ export default function SplashGuideSection({
   const chip = data
     ? sectionChip(data.state, data.recommendation, data.breached)
     : null;
+  const win = useWin();
   const row = (k: string) =>
     running?.rows.find((r) => r.key === k) ??
     running?.guards.find((r) => r.key === k);
@@ -174,7 +176,7 @@ export default function SplashGuideSection({
               b={`${RING} · ${fmt(running.population.perArm.ring)} phones`}
             />
             <TileGrid>
-              {["invoice_24h", "g1_24h", "left_on_splash"].map((k, i) => {
+              {[byWin("invoice", win), byWin("g1", win), "left_on_splash"].map((k, i) => {
                 const r = row(k);
                 const d = diffDelta(r);
                 return (

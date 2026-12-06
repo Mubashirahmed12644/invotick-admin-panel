@@ -1,5 +1,6 @@
 "use client";
 
+import { byWin, useWin } from "./WinContext";
 import { useSectionRead } from "./Cohort157";
 import { releaseImpactApi } from "../api";
 import type { RangeChoice, SecondInvoiceResponse } from "../types";
@@ -41,6 +42,8 @@ export default function SecondInvoiceSection({ range, onFail }: { range: RangeCh
   const chip = data ? sectionChip(data.state, data.recommendation, data.verdict.breached.length > 0) : null;
   const rec = running ? recommendationWords({ section: { recommendation: running.recommendation, kpis: running.kpis, currentName: "1.5.4" } } as never) : null;
   const kpi = (id: string) => running?.kpis.find((k) => k.id === id);
+  const win = useWin();
+  const second = kpi(byWin("second", win)) ?? kpi("second_7d");
 
   return (
     <section className={cx("card", "sec", data?.verdict.badge === "worse" && "broken")} aria-labelledby="ri-second">
@@ -131,7 +134,7 @@ export default function SecondInvoiceSection({ range, onFail }: { range: RangeCh
             )}
             <ArmKey a={`${ON} · ${fmt(running.holdout.on)} phones`} b={`${OFF} · ${fmt(running.holdout.off)} phones`} />
             <TileGrid>
-              {kpi("second_7d") && <KpiTile hero k={kpi("second_7d")!} wordsFor={secondInvoiceRowWords} target="Umeed: 14.2 % se +4 pt (18.2 %)" />}
+              {second && <KpiTile hero k={second} wordsFor={secondInvoiceRowWords} target="Umeed: 14.2 % se +4 pt (18.2 %)" />}
               {kpi("second_7d_sharers") && <KpiTile k={kpi("second_7d_sharers")!} wordsFor={secondInvoiceRowWords} />}
               {kpi("first_share_24h") && <KpiTile k={kpi("first_share_24h")!} wordsFor={secondInvoiceRowWords} />}
               {kpi("duplicate_number") && <KpiTile k={kpi("duplicate_number")!} wordsFor={secondInvoiceRowWords} target="Target 0" />}
