@@ -877,11 +877,11 @@ export const ADS_RULE_WORDS: Record<string, { name: string; limit: string }> = {
   fill_app_open: { name: "App Open fill (hamari requests)", limit: "54 % se kam = toot (legacy 64.4 %)" },
   fill_interstitial: { name: "Interstitial fill (hamari requests)", limit: "65 % se kam = toot (legacy 76.8 %)" },
   fill_banner: { name: "Banner loaded / (loaded + failed)", limit: "25 % se kam = toot (legacy 32.6 %)" },
-  impressions_per_phone_day: { name: "Impressions fi phone-din", limit: "build 120 ke 80 % se kam = toot (wahi ghante)" },
-  money_per_phone_day: { name: "Ad kamai fi 1,000 phone-din", limit: "build 120 ke 85 % se kam, 12 ghante = toot" },
+  impressions_per_phone_day: { name: "Impressions fi phone-din", limit: "1.5.6 (120) ke 80 % se kam = toot (wahi ghante)" },
+  money_per_phone_day: { name: "Ad kamai fi 1,000 phone-din", limit: "1.5.6 (120) ke 85 % se kam, 12 ghante = toot" },
   play_vitals: { name: "Play vitals: crash aur ANR", limit: "crash 1.09 %, ANR 0.47 % se oopar = toot (Play Console)" },
   splash_timeout: { name: "Splash par ad ka intezar khatam (load_timeout)", limit: "58 % se zyada = toot (legacy 48 %)" },
-  app_open_latency: { name: "App Open load ka median waqt", limit: "build 120 ke 1.5 guna se zyada = toot" },
+  app_open_latency: { name: "App Open load ka median waqt", limit: "1.5.6 (120) ke 1.5 guna se zyada = toot" },
 };
 
 export function adsRuleState(s: string): { word: string; cls: string } {
@@ -911,7 +911,7 @@ export function adsVerdictChip(state: string, verdict: string, why: string): Ver
 }
 
 export const FORMAT_WORDS: Record<string, string> = { app_open: "App Open", interstitial: "Interstitial (save)", banner: "Banner" };
-export const SDK_WORDS: Record<string, string> = { legacy: "Purana SDK (build 120)", nextgen: "Next-Gen (sdk=nextgen)" };
+export const SDK_WORDS: Record<string, string> = { legacy: "Purana SDK (1.5.6 (120))", nextgen: "Next-Gen (sdk=nextgen)" };
 
 /** "1.2 s" for a duration in milliseconds. */
 export const secs = (ms: number | null | undefined): string => (ms == null ? "—" : `${(ms / 1000).toFixed(1)} s`);

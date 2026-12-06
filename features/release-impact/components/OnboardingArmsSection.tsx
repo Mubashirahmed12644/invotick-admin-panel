@@ -1,5 +1,6 @@
 "use client";
 
+import { versionLabel } from "@/lib/versions";
 import { useState } from "react";
 import { releaseImpactApi } from "../api";
 import type { OnboardingResponse, RangeChoice } from "../types";
@@ -89,7 +90,7 @@ export default function OnboardingArmsSection({ range, onFail }: { range: RangeC
                 Build:
                 <select value={build.versionCode} onChange={(e) => setPicked(Number(e.target.value))}>
                   {running.builds.map((b) => (
-                    <option key={b.versionCode} value={b.versionCode}>{`${b.versionCode} (${fmt(b.arms.reduce((s, a) => s + a.phones, 0))} phones)`}</option>
+                    <option key={b.versionCode} value={b.versionCode}>{`${versionLabel(b.versionCode)} (${fmt(b.arms.reduce((s, a) => s + a.phones, 0))} phones)`}</option>
                   ))}
                 </select>
                 <span className={cx("mut")}>har build alag, kabhi milaye nahi jate</span>
@@ -159,7 +160,7 @@ export default function OnboardingArmsSection({ range, onFail }: { range: RangeC
           {running && build && (
             <>
               <RoadTable
-                caption={`Build ${build.versionCode}: pehli invoice ki seedhi, har arm alag (journey ke qadam; 24 ghante ke andar, phones)`}
+                caption={`${versionLabel(build.versionCode)}: pehli invoice ki seedhi, har arm alag (journey ke qadam; 24 ghante ke andar, phones)`}
                 arms={build.arms.map((a) => ({ name: `${armWord(a.arm)} (${fmt(a.phones)})`, cells: a.ladder }))}
                 keys={LADDER}
               />
@@ -171,7 +172,7 @@ export default function OnboardingArmsSection({ range, onFail }: { range: RangeC
               {build.comparisons.map((c) => (
                 <DiffTable
                   key={c.arm}
-                  caption={`${armWord(c.arm)} ke muqable ${armWord(c.control)}, build ${build.versionCode}. ${fmt(running.minPerArm)} phones se kam par "data kam". ${
+                  caption={`${armWord(c.arm)} ke muqable ${armWord(c.control)}, ${versionLabel(build.versionCode)}. ${fmt(running.minPerArm)} phones se kam par "data kam". ${
                     c.neededPerArm ? `4 pt ka farq pakka dekhne ko ~${fmt(c.neededPerArm)} phones har arm.` : ""
                   }`}
                   rows={c.rows}

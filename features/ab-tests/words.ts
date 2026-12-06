@@ -5,6 +5,7 @@
  *
  * Pure: no imports at run time, so `tools/ab-tests-words-check.mjs` runs it under plain Node.
  */
+import { versionLabel } from "@/lib/versions";
 import type { AbTest, AbTestsResponse, Arm, BuildSeen, Leak, Metric, Percent, Prop, Unavailable } from "./types";
 
 // ── the tests, in words ──
@@ -490,7 +491,7 @@ export const HOW_COUNTED: string[] = [
   "Sirf naye install hue phones gine jate hain; purane phones jo update hue, nahi (sirf splash intezar wala test is se alag hai: wo dobara khulne wale phones par hai).",
   "Sirf release builds; debug aur test builds nahi.",
   "Hamare apne test phones aur accounts nikaal diye gaye hain.",
-  "Build chunne par sirf wahi phones gine jate hain jinhein test mein us build par daala gaya (phone ek test mein ek dafa, pehli dafa jis build par). Build chhota ho to phone kam hote hain aur card DATA KAM dikhata hai; sab builds ka hisaab alag rehta hai.",
+  "Version chunne par sirf wahi phones gine jate hain jinhein test mein us version par daala gaya (phone ek test mein ek dafa, pehli dafa jis version par). Version chhota ho to phone kam hote hain aur card DATA KAM dikhata hai; sab builds ka hisaab alag rehta hai.",
   "Har phone tab gina jata hai jab us ka poora waqt (24 ghante ya 7 din) guzar chuka ho; adhoora waqt gina nahi jata.",
   "ASLI invoice = jis invoice ko share kiya gaya ya jis par payment darj hui. Ye mukhya paimaana hai: PAKKA ya RUJHAN ka faisla isi se hota hai.",
   "Invoice save hua kamzor paimaana hai: save ho jana ye nahi batata ke data asli tha, kuch bhi likh kar save ho sakta hai.",
@@ -707,8 +708,8 @@ export function chance(p: number | null | undefined): string {
 /** The one build chooser value that means "no choice": every build. */
 export const ALL_BUILDS = "";
 
-/** `Build 120`. */
-export const buildName = (versionCode: number): string => `Build ${versionCode}`;
+/** `1.5.6 (120)`: the version first (owner, 2026-12-06: a bare build number does not say which release it is). */
+export const buildName = (versionCode: number): string => versionLabel(versionCode);
 
 /** The chosen builds as the URL and the request carry them: `120` or `118,119`, sorted; repeats dropped; garbage or more than five is ignored (every build). */
 export function parseBuilds(raw: string | null | undefined): number[] {
@@ -722,7 +723,7 @@ export function parseBuilds(raw: string | null | undefined): number[] {
 
 /** The label on the chooser chip. */
 export const buildChipLabel = (versions: readonly number[]): string =>
-  versions.length === 0 ? "Sab builds" : versions.length === 1 ? buildName(versions[0]) : `${versions.length} builds`;
+  versions.length === 0 ? "Sab versions" : versions.length === 1 ? buildName(versions[0]) : `${versions.length} versions`;
 
 /** One option of the chooser: the build and how many phones were dealt on it in the range. */
 export const buildOption = (b: BuildSeen): string => `${buildName(b.versionCode)} · ${fmt(b.phones)} phone`;
@@ -757,8 +758,8 @@ export function scopeLine(t: AbTest, versions: readonly number[]): string | null
   const which = versions.length === 1 ? buildName(versions[0]) : `${versions.map(buildName).join(", ")}`;
   const n = phonesInView(t);
   const all = t.phonesAllBuilds ?? 0;
-  if (n === 0) return `${which}: is test mein is build ka ek bhi phone nahi (sab builds ke ${fmt(all)} phone). Is liye yahan koi number nahi.`;
-  const share = all > 0 ? ` (sab builds ke ${fmt(all)} mein se)` : "";
+  if (n === 0) return `${which}: is test mein is version ka ek bhi phone nahi (sab versions ke ${fmt(all)} phone). Is liye yahan koi number nahi.`;
+  const share = all > 0 ? ` (sab versions ke ${fmt(all)} mein se)` : "";
   const thin = t.verdict.state === "NOT_ENOUGH_DATA" && t.metricsBuilt
     ? " Phone kam hain, is liye pakka jawab nahi: DATA KAM."
     : "";
@@ -769,5 +770,5 @@ export function scopeLine(t: AbTest, versions: readonly number[]): string | null
 export function buildStripLine(versions: readonly number[]): string | null {
   if (!versions.length) return null;
   const which = versions.length === 1 ? buildName(versions[0]) : versions.map(buildName).join(", ");
-  return `Sirf ${which} ke phones. Har card ka har number sirf inhi ka hai; phone kam hon to DATA KAM dikhega, koi faisla nahi. Sab phones ke liye "Sab builds" chunein.`;
+  return `Sirf ${which} ke phones. Har card ka har number sirf inhi ka hai; phone kam hon to DATA KAM dikhega, koi faisla nahi. Sab phones ke liye "Sab versions" chunein.`;
 }

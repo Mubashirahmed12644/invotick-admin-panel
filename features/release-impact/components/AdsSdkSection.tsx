@@ -28,7 +28,7 @@ import {
 } from "./Visual";
 
 /**
- * "Ads SDK: legacy vs Next-Gen" (decision 0248 sections 8b and 9; registry 164). The arm is the build: build 120 (legacy, no
+ * "Ads SDK: legacy vs Next-Gen" (decision 0248 sections 8b and 9; registry 164). The arm is the build: 1.5.6 (120) (legacy, no
  * `sdk`) against rows stamped `sdk = nextgen`, in the same hours. Per format the pipeline, fill, show rate, the request time
  * p50 / p90 (computed in SQL), money per active phone-day, and the six halt rules hour by hour; HALT names Play Console and the
  * `preloadEnabled` switch.
@@ -116,9 +116,9 @@ export default function AdsSdkSection({
             </>
           }
           kind={{
-            label: "Build ka muqabla",
+            label: "Version ka muqabla",
             tone: "stage",
-            hint: "Ek build mein ek hi SDK: arm build hai (sdk=nextgen vs build 120), wahi ghante",
+            hint: "Ek build mein ek hi SDK: arm build hai (sdk=nextgen vs 1.5.6 (120)), wahi ghante",
           }}
           chips={
             chip ? (
@@ -135,7 +135,7 @@ export default function AdsSdkSection({
               <b
                 className={cx("t")}
               >{`Halt rule toota: ${ADS_RULE_WORDS[r.id]?.name ?? r.id}.`}</b>
-              {`${r.value == null ? "" : `Next-Gen ${r.value}`}${r.baseline == null ? "" : ` · build 120 ${r.baseline}`}${r.detail ? ` · ${r.detail}` : ""}${r.at ? ` · ${dayTime(r.at)} tak ke 6 ghante` : ""}. `}
+              {`${r.value == null ? "" : `Next-Gen ${r.value}`}${r.baseline == null ? "" : ` · 1.5.6 (120) ${r.baseline}`}${r.detail ? ` · ${r.detail}` : ""}${r.at ? ` · ${dayTime(r.at)} tak ke 6 ghante` : ""}. `}
               Play Console mein rollout <b>HALT</b> karein. Agar wajah preloader
               hai (sirf App Open ya interstitial ka fill/requests): us format ki
               Remote Config JSON mein{" "}
@@ -188,7 +188,7 @@ export default function AdsSdkSection({
                 aNum={m("nextgen")?.impressionsPerPhoneDay ?? null}
                 bNum={m("legacy")?.impressionsPerPhoneDay ?? null}
                 n={`n ${fmt(m("nextgen")?.phoneDays)} · ${fmt(m("legacy")?.phoneDays)} phone-din`}
-                target="Hadd: build 120 ke 80 % se kam nahi"
+                target="Hadd: 1.5.6 (120) ke 80 % se kam nahi"
               />
               <Tile
                 label="Ad kamai fi 1,000 phone-din"
@@ -197,7 +197,7 @@ export default function AdsSdkSection({
                 aNum={m("nextgen")?.usdPer1000PhoneDays ?? null}
                 bNum={m("legacy")?.usdPer1000PhoneDays ?? null}
                 n={`n ${fmt(m("nextgen")?.phoneDays)} · ${fmt(m("legacy")?.phoneDays)} phone-din`}
-                target="Hadd: build 120 ke 85 % se kam nahi (12 ghante)"
+                target="Hadd: 1.5.6 (120) ke 85 % se kam nahi (12 ghante)"
               />
               <Tile
                 label="App Open load waqt (median)"
@@ -229,7 +229,7 @@ export default function AdsSdkSection({
                       <tr>
                         <th>Rule</th>
                         <th>Next-Gen</th>
-                        <th>Build 120</th>
+                        <th>1.5.6 (120)</th>
                         <th>Hadd</th>
                         <th>Khirkiyan</th>
                         <th>Halat</th>
@@ -256,7 +256,7 @@ export default function AdsSdkSection({
                             <td data-l="Next-Gen">
                               {r.value == null ? "—" : fmt2(r.value)}
                             </td>
-                            <td data-l="Build 120">
+                            <td data-l="1.5.6 (120)">
                               {r.baseline == null ? "—" : fmt2(r.baseline)}
                             </td>
                             <td data-l="Hadd">
@@ -402,7 +402,7 @@ function HourChart({ hours }: { hours: AdsHour[] }) {
         <h4>App Open fill har ghante (hamari requests)</h4>
       </header>
       <div className={cx("idea")}>
-        Neela Next-Gen, narangi build 120; lakeer 54 % halt ki hadd. Ek ghante
+        Neela Next-Gen, narangi 1.5.6 (120); lakeer 54 % halt ki hadd. Ek ghante
         ki ginti kam ho to jhatke aate hain: faisla 6 ghante ki khirki par.
       </div>
       <svg
@@ -462,7 +462,7 @@ function HourTable({ hours }: { hours: AdsHour[] }) {
   return (
     <>
       <p className={cx("small", "mut")} style={{ margin: "8px 0 4px" }}>
-        Pehle 72 ghante, har ghanta (Next-Gen · build 120)
+        Pehle 72 ghante, har ghanta (Next-Gen · 1.5.6 (120))
       </p>
       <div className={cx("tblwrap")}>
         <table className={cx("tbl", "stack")}>

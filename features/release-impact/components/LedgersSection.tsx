@@ -1,5 +1,6 @@
 "use client";
 
+import { versionLabel } from "@/lib/versions";
 import { useSectionRead } from "./Cohort157";
 import { releaseImpactApi } from "../api";
 import type {
@@ -350,7 +351,7 @@ export default function LedgersSection({
                     : `Takreeban ${running.plan.weeksMore} hafte aur (10 pt ka farq pakka dekhne ko ${fmt(running.plan.neededPerArm)} phones har look)`}
               </span>
               <span>{`Hamare apne nikale: ${fmt(running.population.ours)} · design ka ghalat lafz: ${fmt(running.integrity.badRows)} rows · pehle nishan se pehle ki rows (nahi gini): ${fmt(running.integrity.rowsBeforeStamp)}`}</span>
-              <span>{`Builds: ${running.builds.map((b) => `${b.arm === "new" ? "naya" : "v1"} ${b.versionCode}: ${fmt(b.phones)}`).join(" · ") || "—"}`}</span>
+              <span>{`Builds: ${running.builds.map((b) => `${b.arm === "new" ? "naya" : "v1"} ${versionLabel(b.versionCode)}: ${fmt(b.phones)}`).join(" · ") || "—"}`}</span>
             </div>
           )}
           {rec && rec.tone === "neu" && (

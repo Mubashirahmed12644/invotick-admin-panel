@@ -162,17 +162,17 @@ export default function AbTestsPage() {
               <div className={cx("fgrp")}>
                 <label
                   className={cx("chip", "buildchip", versions.length > 0 && "on")}
-                  title="Kis build (versionCode) ke phones: Sab builds ya sirf ek build"
+                  title="Kis version ke phones: Sab versions ya sirf ek version"
                 >
                   <Icon name="tag" />
                   {buildChipLabel(versions)}
                   <select
                     className={cx("rangesel")}
-                    aria-label="Kis build ke phones"
+                    aria-label="Kis version ke phones"
                     value={versions.length === 1 ? String(versions[0]) : versions.length === 0 ? ALL_BUILDS : versionsKey}
                     onChange={(e) => pickBuild(e.target.value)}
                   >
-                    <option value={ALL_BUILDS}>Sab builds</option>
+                    <option value={ALL_BUILDS}>Sab versions</option>
                     {versions.length > 1 && <option value={versionsKey}>{buildChipLabel(versions)}</option>}
                     {choices.map((b) => (
                       <option key={b.versionCode} value={String(b.versionCode)}>
@@ -228,7 +228,7 @@ export default function AbTestsPage() {
                 <Icon name="tag" />
                 <span>{buildStrip}</span>
                 <button type="button" className={cx("btn")} onClick={() => pickBuild(ALL_BUILDS)}>
-                  Sab builds
+                  Sab versions
                 </button>
               </div>
             )}

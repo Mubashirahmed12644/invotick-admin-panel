@@ -1,0 +1,25 @@
+/**
+ * Which app version a build number (Android versionCode) belongs to. The panel used to print "Build 121", which says
+ * nothing about the release it is (owner, 2026-12-06, said twice). Typed by hand from the backend's release catalog
+ * (`ReleaseCatalog.ANDROID`); add a line each time a release goes live. A code not listed keeps its number and says so,
+ * never a guessed version.
+ */
+const ANDROID_VERSIONS: Record<number, string> = {
+  114: "1.5.0",
+  115: "1.5.1",
+  116: "1.5.2",
+  117: "1.5.3",
+  118: "1.5.4",
+  119: "1.5.5",
+  120: "1.5.6",
+  121: "1.5.7",
+};
+
+/** "1.5.7"; null when the build is not in the list above. */
+export const versionNameOf = (versionCode: number): string | null => ANDROID_VERSIONS[versionCode] ?? null;
+
+/** "1.5.7 (121)": the version first, the build number kept in brackets because Play and the logs speak in it. */
+export const versionLabel = (versionCode: number): string => {
+  const name = versionNameOf(versionCode);
+  return name ? `${name} (${versionCode})` : `version maloom nahi (build ${versionCode})`;
+};

@@ -1,5 +1,6 @@
 "use client";
 
+import { versionLabel } from "@/lib/versions";
 import { useState } from "react";
 import { releaseImpactApi } from "../api";
 import type { RangeChoice, SplashResponse } from "../types";
@@ -289,7 +290,7 @@ export default function SplashInstantSection({
           {running && build && (
             <>
               <RoadTable
-                caption={`Build ${build.versionCode}: pehli invoice ki seedhi, har arm alag (24 ghante, phones). "Test se bahar" sirf dikhaya jata hai.`}
+                caption={`${versionLabel(build.versionCode)}: pehli invoice ki seedhi, har arm alag (24 ghante, phones). "Test se bahar" sirf dikhaya jata hai.`}
                 arms={build.arms.map((a) => ({
                   name: `${splashArmWord(a.arm)} (${fmt(a.phones24)})`,
                   cells: a.ladder,
