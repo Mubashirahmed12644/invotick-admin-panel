@@ -40,10 +40,27 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-const MEMORY_PREFIX = "ri-last:v1:";
+/**
+ * The kept answers belong to the build that wrote them. 2026-12-07: a deploy added fields to the main report, the new page
+ * drew the answer an older build had kept, and the whole page died ("reading 'to'"). So the build id is part of the key and
+ * no build ever reads another's answer.
+ */
+const MEMORY_ROOT = "ri-last:";
+const MEMORY_PREFIX = `${MEMORY_ROOT}${process.env.NEXT_PUBLIC_BUILD_ID ?? "dev"}:`;
+
+/** Drops kept answers: every one, or (with `keep`) only those other builds wrote. */
+export function forgetMemory(keep?: string) {
+  try {
+    const dead = Object.keys(window.localStorage).filter((k) => k.startsWith(MEMORY_ROOT) && !(keep && k.startsWith(keep)));
+    dead.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // storage blocked: nothing was kept either
+  }
+}
 
 function readMemory<T>(key: string): T | null {
   try {
+    forgetMemory(MEMORY_PREFIX);
     const raw = window.localStorage.getItem(MEMORY_PREFIX + key);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
