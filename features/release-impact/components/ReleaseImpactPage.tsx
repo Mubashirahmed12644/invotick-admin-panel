@@ -35,6 +35,7 @@ import { loadStats } from "../loadStats";
 import FirstInvoiceFormsSection from "./FirstInvoiceFormsSection";
 import FirstInvoiceGateSection from "./FirstInvoiceGateSection";
 import AdsSdkSection from "./AdsSdkSection";
+import FeatureSection from "./FeatureSection";
 import LedgersSection from "./LedgersSection";
 import OnboardingArmsSection from "./OnboardingArmsSection";
 import SplashGuideSection from "./SplashGuideSection";
@@ -225,6 +226,8 @@ export default function ReleaseImpactPage() {
             <SplashInstantSection range={range} onFail={onFail} />
             <SplashGuideSection range={range} onFail={onFail} />
             <SplashTestsSection range={range} onFail={onFail} />
+            <FeatureSection section="receipts" range={range} onFail={onFail} />
+            <FeatureSection section="itemsRemarks" range={range} onFail={onFail} />
             {data && <OtherSections />}
 
             <Fold hint="poore page ke liye">

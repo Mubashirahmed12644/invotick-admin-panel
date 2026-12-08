@@ -1,5 +1,5 @@
 import { ApiError, api, apiRequest } from "@/lib/api";
-import type { AdsSdkResponse, FirstFormsResponse, GuideResponse, SplashTestsResponse, OnboardingResponse, SplashResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
+import type { AdsSdkResponse, FirstFormsResponse, GuideResponse, SplashTestsResponse, FeatureResponse, OnboardingResponse, SplashResponse, FirstGateResponse, LedgerResponse, RangeChoice, ReleaseImpactResponse, SecondInvoiceResponse, SignupInviteResponse, Unavailable } from "./types";
 
 const BASE = "/v1/webpanel/release-impact";
 
@@ -24,6 +24,18 @@ export const releaseImpactApi = {
   secondInvoice(r: RangeChoice) {
     const q = r === "since" ? "?platform=Android" : rangeQuery(r);
     return apiRequest<SecondInvoiceResponse>(`${BASE}/second-invoice${q}`, { expectedStatuses: [503] });
+  },
+
+  /** "Payments aur Receipts" (decision 0265): the last 30 days unless a range is picked. */
+  receipts(r: RangeChoice) {
+    const q = r === "since" ? "?platform=Android" : rangeQuery(r);
+    return apiRequest<FeatureResponse>(`${BASE}/receipts${q}`, { expectedStatuses: [503] });
+  },
+
+  /** "Items, Add Item aur Remarks" (decision 0265): the last 30 days unless a range is picked. */
+  itemsRemarks(r: RangeChoice) {
+    const q = r === "since" ? "?platform=Android" : rangeQuery(r);
+    return apiRequest<FeatureResponse>(`${BASE}/items-remarks${q}`, { expectedStatuses: [503] });
   },
 
   /** The "Signup at exit" section (decision 0232): its own read and cache; the last 30 days unless a range is picked. */

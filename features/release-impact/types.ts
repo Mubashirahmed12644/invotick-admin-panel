@@ -833,3 +833,47 @@ export interface SplashTestsResponse {
   leftOut: string[];
   flows: SplashFlows | null;
 }
+
+// ── the feature sections (decision 0265): one card per feature ──
+
+export interface FeatureRow {
+  id: string;
+  group: "number" | "road" | "detail" | "guard";
+  unit: "percent" | "seconds";
+  a: Cell | null;
+  b: Cell | null;
+  diff: number | null;
+  lo: number | null;
+  hi: number | null;
+  status: RowStatus;
+  atMost: number | null;
+  atLeast: number | null;
+  tolerance: number | null;
+  primary: boolean;
+}
+
+export interface FeatureCard {
+  id: string;
+  firstCode: number;
+  switchKey: string | null;
+  state: "no_data" | "running";
+  base: number;
+  baseOld: number | null;
+  badge: "no_data" | "thin" | "plain" | "better" | "worse" | "amber" | "red";
+  breached: string[];
+  recommendation: "KEEP" | "ITERATE" | "ROLL_BACK" | "WAIT";
+  rows: FeatureRow[];
+}
+
+export interface FeatureResponse {
+  state: "not_started" | "running";
+  platform: string;
+  range: { from: string; to: string };
+  computedAt: string;
+  stale: boolean;
+  truncated: boolean;
+  ourPhones: number;
+  cards: FeatureCard[];
+  readDates: ReadDate[];
+  leftOut: string[];
+}

@@ -1,0 +1,112 @@
+/** Words of the two feature sections (decision 0265). Roman Urdu, short: the number says the rest. */
+
+export type FeatureSectionId = "receipts" | "itemsRemarks";
+
+export const FEATURE_SECTIONS: Record<FeatureSectionId, { title: string; failText: string; hint: string }> = {
+  receipts: { title: "Payments aur Receipts", failText: "Receipts ka hisaab load nahi hua.", hint: "Random nahi: naye build ke rows bamuqabla purane build (one-screen form, design v2)" },
+  itemsRemarks: { title: "Items, Add Item aur Remarks", failText: "Items ka hisaab load nahi hua.", hint: "Random nahi: naye build ke rows bamuqabla 1.5.7 aur 1.5.8" },
+};
+
+/** The version first, the build in brackets (owner, 2026-12-06). 124 is the next release and not live yet. */
+export const FEATURE_BUILDS: Record<number, string> = { 123: "1.5.9 (123) se", 124: "agli release 1.6.0 (124) se" };
+
+export const FEATURE_CARDS: Record<string, { title: string; who: string; unit: string }> = {
+  receipts_list: { title: "Receipts ki list (Payments ka darwaza)", who: "Payments kholne wale phones", unit: "phones" },
+  receipt_actions: { title: "Receipt share, print, download", who: "Receipt dekhne wale phones", unit: "phones" },
+  allocation: { title: "Tick se paisa baantna", who: "invoice wali receipts", unit: "receipts" },
+  direct_receipt: { title: "Bina invoice ki receipt", who: "naye form ki receipts", unit: "receipts" },
+  receipt_info: { title: "Payment info, Terms, Remarks", who: "receipts jin par ye rows thin", unit: "receipts" },
+  add_item: { title: "Add / Edit item (keyboard par)", who: "'+ Add Item' dabane wale phones", unit: "phones" },
+  remarks: { title: "Invoice par Remarks", who: "bani hui invoices", unit: "invoices" },
+  items_section: { title: "Items section", who: "Items kholne wale phones", unit: "phones" },
+};
+
+export const FEATURE_ROWS: Record<string, string> = {
+  saved_on_invoice: "Invoice par payment likhi",
+  saved_any: "Koi bhi receipt likhi (bina invoice bhi)",
+  reached_form: "Receive form tak pahunche",
+  reached_picker: "Client chunne ki screen",
+  reach: "Invoice banane walon mein se Payments kholi",
+  ctl_open: "Koi receipt kholi",
+  ctl_search: "Search",
+  ctl_filter: "Filter chip",
+  ctl_period: "Muddat badli",
+  ctl_total: "Total ki tafseel",
+  ctl_currency: "Currency badli",
+  save_failed: "Save fail hui",
+  undone: "Undo hui",
+  deleted: "Delete hui",
+  errors: "Receipt ka error dekha",
+  seconds_on_form: "Form par waqt (median)",
+  got_receipt_out: "Share, print ya download kiya",
+  shared: "Share",
+  printed: "Print",
+  downloaded: "Download",
+  pdf_failed: "Receipt PDF fail",
+  split_ticked: "Sirf tick se",
+  split_auto: "Apne aap (purani pehle)",
+  split_typed: "Raqam hath se likhi",
+  split_many: "Ek se zyada invoice par",
+  edited_invoices: "Baad mein invoices badli",
+  direct_of_receipts: "Bina invoice receipts",
+  direct_phones: "Phones jinhon ne aisi receipt banayi",
+  direct_undone: "Aisi receipt undo hui",
+  direct_deleted: "Aisi receipt delete hui",
+  info_any: "Koi row bhari",
+  info_bank: "Bank account",
+  info_note: "Payment note",
+  info_terms: "Terms",
+  info_remarks: "Remarks",
+  info_bank_added: "Naya bank account yahin joda",
+  info_rows_off: "Rows ke baghair receipts (switch band)",
+  line_added: "Item invoice par aaya",
+  press_to_line: "Button se line tak (median)",
+  plate_used: "Naya plate dekha",
+  from_saved: "Saved item chuna (naya likhne ke bajaye)",
+  edit_saved: "Item edit kholne ke baad Update",
+  invoice_made: "Phir invoice bani",
+  item_errors: "Item ka error dekha",
+  with_remarks: "Remarks wali invoices",
+  remarks_phones: "Phones jinhon ne Remarks likhe",
+  position_auto: "Jagah: auto",
+  position_full_width: "Jagah: poori chaurai",
+  position_below_bill_to: "Jagah: Bill To ke neeche",
+  creators_shared: "Invoice banane walon ne share ki",
+  wrote_item: "Item jora, badla ya import kiya",
+  items_reach: "Invoice banane walon mein se Items khole",
+  item_added: "Item jora",
+  item_edited: "Item badla",
+  item_deleted: "Item mitaya",
+  exported: "Export",
+  service_share: "Service (Product nahi)",
+  import_opened: "Import khola",
+  import_sample: "Sample file li",
+  import_file_read: "File parhi gayi",
+  import_done: "Items import hue",
+  file_wrong_columns: "File: ghalat columns",
+  file_no_rows: "File: khali",
+  file_too_many_rows: "File: bohot zyada rows",
+  file_too_big: "File: bohot bari",
+  file_unreadable: "File: parhi nahi gayi",
+  file_failed: "File qabool nahi hui",
+  invalid_save: "Adhoora item save dabaya",
+  items_errors: "Item ka error dekha",
+};
+
+export const FEATURE_LEFT_OUT: Record<string, string> = {
+  summary_currency: "summary_currency_most_used_enabled: app koi event nahi bhejti; sirf currency badalne ka tap dikhta hai.",
+  money: "Raqam: app kisi event mein raqam nahi bhejti.",
+  uninstalls: "Uninstall: Play ka data abhi panel mein nahi.",
+  retention: "Retention: release ke upar wale hisse mein hai, feature se alag nahi hota.",
+  revenue: "Ad aur premium kamai: in features mein koi ad ya paywall nahi badla.",
+  ios: "iOS: alag hai, yahan nahi gina.",
+  edit_invoice_remarks: "Purani invoice mein Remarks badalna: app koi event nahi bhejti.",
+  first_invoice_sheet: "Pehli invoice wala rasta purani sheet hi rakhta hai; us ke rows alag nahi hote.",
+};
+
+export const FEATURE_RECOMMENDATION: Record<string, string> = {
+  KEEP: "Rakhein",
+  ITERATE: "Sudhaarein",
+  ROLL_BACK: "Band karein",
+  WAIT: "Intezar",
+};
