@@ -7,15 +7,22 @@ export const FEATURE_SECTIONS: Record<FeatureSectionId, { title: string; failTex
   itemsRemarks: { title: "Items, Add Item aur Remarks", failText: "Items ka hisaab load nahi hua.", hint: "Random nahi: naye build ke rows bamuqabla 1.5.7 aur 1.5.8" },
 };
 
-/** The version first, the build in brackets (owner, 2026-12-06). 124 is the next release and not live yet. */
-export const FEATURE_BUILDS: Record<number, string> = { 123: "1.5.9 (123) se", 124: "agli release 1.6.0 (124) se" };
+/** The version first, the build in brackets (owner, 2026-12-06). 125 is the next release and not live yet. */
+export const FEATURE_BUILDS: Record<number, string> = { 123: "1.5.9 (123) se", 124: "1.6.0 (124) se", 125: "agli release 1.6.1 (125) se" };
 
-export const FEATURE_CARDS: Record<string, { title: string; who: string; unit: string }> = {
+/** `expect` is the declared expectation of the card in words (decision 0266); the exact lines sit beside each row. */
+export const FEATURE_CARDS: Record<string, { title: string; who: string; unit: string; expect?: string }> = {
   receipts_list: { title: "Receipts ki list (Payments ka darwaza)", who: "Payments kholne wale phones", unit: "phones" },
   receipt_actions: { title: "Receipt share, print, download", who: "Receipt dekhne wale phones", unit: "phones" },
   allocation: { title: "Tick se paisa baantna", who: "invoice wali receipts", unit: "receipts" },
   direct_receipt: { title: "Bina invoice ki receipt", who: "naye form ki receipts", unit: "receipts" },
   receipt_info: { title: "Payment info, Terms, Remarks", who: "receipts jin par ye rows thin", unit: "receipts" },
+  deleted_slips: {
+    title: "Deleted slips (Deleted list, Restore)",
+    who: "Receipts list kholne wale phones (1.6.1)",
+    unit: "phones",
+    expect: "Umeed: Restore hi \"ye feature use hota hai\" ka number hai (kam az kam 10 %). Slip ka number badalna thode ko ho (20 % se kam). Fail koi nahi (2 % se kam).",
+  },
   add_item: { title: "Add / Edit item (keyboard par)", who: "'+ Add Item' dabane wale phones", unit: "phones" },
   remarks: { title: "Invoice par Remarks", who: "bani hui invoices", unit: "invoices" },
   items_section: { title: "Items section", who: "Items kholne wale phones", unit: "phones" },
@@ -59,6 +66,14 @@ export const FEATURE_ROWS: Record<string, string> = {
   info_remarks: "Remarks",
   info_bank_added: "Naya bank account yahin joda",
   info_rows_off: "Rows ke baghair receipts (switch band)",
+  restored_of_deleted: "Deleted slips mein se wapas aayi (Restore)",
+  chip_opened: "Deleted chip kholi",
+  restore_phones: "Chip kholne walon mein se Restore kiya",
+  advance_moved: "Restore par kuch paisa Advance mein gaya",
+  forever_of_deleted: "Hamesha ke liye delete hui",
+  number_moved: "Restore par slip ko naya number mila",
+  restore_failed: "Restore fail hua",
+  forever_failed: "Hamesha ke liye delete fail hua",
   line_added: "Item invoice par aaya",
   press_to_line: "Button se line tak (median)",
   plate_used: "Naya plate dekha",
@@ -100,6 +115,7 @@ export const FEATURE_LEFT_OUT: Record<string, string> = {
   retention: "Retention: release ke upar wale hisse mein hai, feature se alag nahi hota.",
   revenue: "Ad aur premium kamai: in features mein koi ad ya paywall nahi badla.",
   ios: "iOS: alag hai, yahan nahi gina.",
+  deleted_old_slips: "Deleted slips: jo slip 1.6.0 par delete hui un ki delete ginti nahi; un ka Restore ginta hai, is liye hissa 100 % se upar nahi jata.",
   edit_invoice_remarks: "Purani invoice mein Remarks badalna: app koi event nahi bhejti.",
   first_invoice_sheet: "Pehli invoice wala rasta purani sheet hi rakhta hai; us ke rows alag nahi hote.",
 };

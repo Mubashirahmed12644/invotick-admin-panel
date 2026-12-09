@@ -88,6 +88,15 @@ try {
         }
         for (const id of want.breached) ok(`${label} ${want.id}: a broken row is announced`, /Toota:/.test(got.text), id);
         if (want.switchKey) ok(`${label} ${want.id}: names its switch`, got.text.includes(want.switchKey), want.switchKey);
+        if (want.id === 'deleted_slips') {
+          // Decision 0266: the declared lines are data the page shows, and the version is said, never a bare build number.
+          ok(`${label} deleted_slips: the declared expectation is on the card`, got.text.includes('Umeed: Restore'), got.text.slice(0, 200));
+          for (const r of want.rows) {
+            if (r.atLeast != null) ok(`${label} deleted_slips.${r.id}: floor is shown`, got.rows.some((t) => t.includes(`umeed: \u2265 ${r.atLeast} %`)), String(r.atLeast));
+            if (r.atMost != null) ok(`${label} deleted_slips.${r.id}: ceiling is shown`, got.rows.some((t) => t.includes(`had: \u2264 ${r.atMost} %`)), String(r.atMost));
+          }
+          ok(`${label} deleted_slips: says version 1.6.1, not a bare build`, got.text.includes('1.6.1 (125)'), got.text.slice(0, 300));
+        }
       }
       const el = await page.$(root);
       await el.screenshot({ path: `${outDir}/${label}-${section}.png` });

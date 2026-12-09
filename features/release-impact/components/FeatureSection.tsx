@@ -121,6 +121,7 @@ function Card({ card }: { card: FeatureCard }) {
           {card.state === "running" && <span className={cx("pill2")}>{FEATURE_RECOMMENDATION[card.recommendation]}</span>}
         </div>
       </div>
+      {words.expect && <p className={cx("sub")}>{words.expect}</p>}
       {card.state === "no_data" ? (
         <p className={cx("empty")}>{`Abhi data nahi: ${words.who} 0. Ye "kisi ne use nahi kiya" nahi hai.`}</p>
       ) : (
