@@ -7,8 +7,8 @@ export const FEATURE_SECTIONS: Record<FeatureSectionId, { title: string; failTex
   itemsRemarks: { title: "Items, Add Item aur Remarks", failText: "Items ka hisaab load nahi hua.", hint: "Random nahi: naye build ke rows bamuqabla 1.5.7 aur 1.5.8" },
 };
 
-/** The version first, the build in brackets (owner, 2026-12-06). 125 is the next release and not live yet. */
-export const FEATURE_BUILDS: Record<number, string> = { 123: "1.5.9 (123) se", 124: "1.6.0 (124) se", 125: "agli release 1.6.1 (125) se" };
+/** The version first, the build in brackets (owner, 2026-12-06). 126 is the next release and not live yet. */
+export const FEATURE_BUILDS: Record<number, string> = { 123: "1.5.9 (123) se", 124: "1.6.0 (124) se", 125: "1.6.1 (125) se", 126: "agli release 1.6.2 (126) se" };
 
 /** `expect` is the declared expectation of the card in words (decision 0266); the exact lines sit beside each row. */
 export const FEATURE_CARDS: Record<string, { title: string; who: string; unit: string; expect?: string }> = {
@@ -22,6 +22,18 @@ export const FEATURE_CARDS: Record<string, { title: string; who: string; unit: s
     who: "Receipts list kholne wale phones (1.6.1)",
     unit: "phones",
     expect: "Umeed: Restore hi \"ye feature use hota hai\" ka number hai (kam az kam 10 %). Slip ka number badalna thode ko ho (20 % se kam). Fail koi nahi (2 % se kam).",
+  },
+  receipt_switches: {
+    title: "Receipt: Balance due aur Terms band",
+    who: "Receipt dekhne wale phones (1.6.2)",
+    unit: "phones",
+    expect: "Ek client ki farmaish thi, is liye ginti sirf parhne ke liye hai. Nigrani: band karne walon mein se aadhe se kam wapas chalu karein (zyada ho to switch ghalti se dab raha hai).",
+  },
+  share_as_pdf: {
+    title: "Share as: PDF (premium ki apni pasand)",
+    who: "\"Share as\" mein Link ya PDF dabane wale phones (1.6.2)",
+    unit: "phones",
+    expect: "Umeed: PDF chunne walon mein se kam az kam aadhe PDF share karein. Wapas Link par jane wale aadhe se kam.",
   },
   add_item: { title: "Add / Edit item (keyboard par)", who: "'+ Add Item' dabane wale phones", unit: "phones" },
   remarks: { title: "Invoice par Remarks", who: "bani hui invoices", unit: "invoices" },
@@ -74,6 +86,14 @@ export const FEATURE_ROWS: Record<string, string> = {
   number_moved: "Restore par slip ko naya number mila",
   restore_failed: "Restore fail hua",
   forever_failed: "Hamesha ke liye delete fail hua",
+  switched_off_any: "Koi ek switch abhi band hai",
+  balance_due_off: "Balance due band",
+  terms_off: "Terms band",
+  switched_back_on: "Band karne ke baad dono wapas chalu",
+  on_pdf: "Abhi PDF chuni hui hai (premium)",
+  free_asked_pdf: "Free ne PDF dabai (paywall khula)",
+  shared_a_pdf: "PDF chunne ke baad PDF share ki",
+  back_to_link: "PDF se wapas Link",
   line_added: "Item invoice par aaya",
   press_to_line: "Button se line tak (median)",
   plate_used: "Naya plate dekha",

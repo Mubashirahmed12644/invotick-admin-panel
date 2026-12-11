@@ -17,6 +17,7 @@ const ANDROID_VERSIONS: Record<number, string> = {
   123: "1.5.9",
   124: "1.6.0",
   125: "1.6.1",
+  126: "1.6.2",
 };
 
 /** "1.5.7"; null when the build is not in the list above. */

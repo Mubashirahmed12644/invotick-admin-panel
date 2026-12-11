@@ -97,6 +97,11 @@ try {
           }
           ok(`${label} deleted_slips: says version 1.6.1, not a bare build`, got.text.includes('1.6.1 (125)'), got.text.slice(0, 300));
         }
+        if (want.id === 'receipt_switches' || want.id === 'share_as_pdf') {
+          // Decisions 0267 and 0268: the declared expectation is on the card, with the version and not a bare build.
+          ok(`${label} ${want.id}: the declared expectation is on the card`, got.text.includes(want.id === 'share_as_pdf' ? 'Umeed: PDF' : 'Nigrani:'), got.text.slice(0, 200));
+          ok(`${label} ${want.id}: says version 1.6.2, not a bare build`, got.text.includes('1.6.2 (126)'), got.text.slice(0, 300));
+        }
       }
       const el = await page.$(root);
       await el.screenshot({ path: `${outDir}/${label}-${section}.png` });
