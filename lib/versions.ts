@@ -1,7 +1,8 @@
 /**
  * Which app version a build number (Android versionCode) belongs to. The panel used to print "Build 121", which says
  * nothing about the release it is (owner, 2026-12-06, said twice). Typed by hand from the backend's release catalog
- * (`ReleaseCatalog.ANDROID`); add a line each time a release goes live. A code not listed keeps its number and says so,
+ * (`ReleaseCatalog.ANDROID`); add a line each time a release goes live. (The Release Impact page does not use this
+ * list: it gets every release, with its version name, from the backend, which finds new builds in the data.) A code not listed keeps its number and says so,
  * never a guessed version.
  */
 const ANDROID_VERSIONS: Record<number, string> = {
@@ -18,6 +19,7 @@ const ANDROID_VERSIONS: Record<number, string> = {
   124: "1.6.0",
   125: "1.6.1",
   126: "1.6.2",
+  127: "1.6.3",
 };
 
 /** "1.5.7"; null when the build is not in the list above. */

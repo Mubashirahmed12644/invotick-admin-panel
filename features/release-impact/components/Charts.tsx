@@ -331,7 +331,16 @@ const SERIES_COLOURS: Record<string, string> = {
   "1.5.4": "var(--ser5)",
   other: "var(--ser6)",
 };
-export const seriesColour = (key: string) => SERIES_COLOURS[key] ?? "var(--ser0)";
+// A release with no fixed colour (1.5.5 and every later one, hand-kept or found by the page itself) takes one by its number:
+// minor * 10 + patch, round the five colours below, so two releases in a row never share a colour and none of them
+// is the grey of "older". 1.5.9 -> 1.6.0 is 59 -> 60: still one step.
+const CYCLE = ["var(--arm-a)", "var(--arm-b)", "var(--ser3)", "var(--ser4)", "var(--ser5)"];
+export const seriesColour = (key: string) => {
+  const fixed = SERIES_COLOURS[key];
+  if (fixed) return fixed;
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(key);
+  return m ? CYCLE[(Number(m[2]) * 10 + Number(m[3])) % CYCLE.length] : "var(--ser0)";
+};
 
 /** Phones with an open per day, stacked by release, release days flagged. */
 export function TimelineChart({ tl, releases }: { tl: Timeline; releases: Release[] }) {

@@ -24,6 +24,10 @@ export interface Release {
   previous: number | null;
   current: boolean;
   shareToday: number | null;
+  /** The hand-typed one-line "what changed"; null/absent = "note nahi likha". */
+  note?: string | null;
+  /** True when nobody typed this release: the backend found its build in the data (version name from the app). */
+  auto?: boolean;
 }
 
 export interface TimelineSeries {

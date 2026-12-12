@@ -350,6 +350,7 @@ function TimelineCard({ data, onPick }: { data: ReleaseImpactResponse; onPick: (
                 <div>
                   <b>{rel ? label(rel.name, rel.code) : se.key === "older" ? "Pichli (1.4.9 aur pehle)" : se.key === "other" ? "Naye build (list mein abhi nahi)" : se.key}</b>
                   {rel && <div className={cx("small", "mut")}>{`${day(rel.productionAt)}${rel.dateUncertain ? " ?" : ""} · ${rolloutText(rel)}`}</div>}
+                  {rel && <div className={cx("small", "mut")}>{noteText(rel)}</div>}
                 </div>
                 <span className={cx("num", "small")}>
                   <b>{`${share.toFixed(0)} %`}</b>
@@ -373,14 +374,20 @@ function TimelineCard({ data, onPick }: { data: ReleaseImpactResponse; onPick: (
                   {r.name} <small>({planned ? `${r.code}+` : r.code})</small>
                   {isLatest && <span className={cx("latest")}>latest</span>}
                 </span>
-                <span className={cx("rd")}>{planned ? "abhi cut nahi" : `${day(r.productionAt)}${r.dateUncertain ? " ?" : ""}`}</span>
+                <span className={cx("rd")}>{planned ? "abhi nahi nikla" : `${day(r.productionAt)}${r.dateUncertain ? " ?" : ""}`}</span>
                 <span className={cx("rd")}>
                   <Icon name="pencil" />
-                  {planned ? "taiyari" : rolloutText(r)} <span title="haath se likha, jab tak Play se parhna nahi banta">(haath se)</span>
+                  {planned ? "taiyari" : rolloutText(r)}{" "}
+                  {r.auto ? (
+                    <span title="Kisi ne is release ki line nahi likhi: build data mein dikha, isliye khud list mein aaya. Tareekh pehle din ki hai.">(data se)</span>
+                  ) : (
+                    <span title="haath se likha, jab tak Play se parhna nahi banta">(haath se)</span>
+                  )}
                 </span>
+                {!planned && <span className={cx("rd")}>{noteText(r)}</span>}
                 <span className={cx("rc", staged || planned ? "ok" : "hmm")}>
                   <Icon name={staged || planned ? "check" : "warn"} />
-                  {planned ? "random holdout (taiyari)" : staged ? `saath saath: ${r.code} bamuqabla ${r.previous}` : `apne pehle din bamuqabla ${r.previous} ke apne pehle din`}
+                  {planned ? "pehle din ka hisaab, release ke baad" : staged ? `saath saath: ${r.code} bamuqabla ${r.previous}` : `apne pehle din bamuqabla ${r.previous} ke apne pehle din`}
                 </span>
               </>
             );
@@ -424,8 +431,13 @@ function TimelineCard({ data, onPick }: { data: ReleaseImpactResponse; onPick: (
   );
 }
 
+/** What the release changed, or the plain admission that nobody wrote it (a missing note never hides a version). */
+function noteText(r: ReleaseImpactResponse["releases"][number]): string {
+  return r.note && r.note.trim() ? r.note : "note nahi likha";
+}
+
 function rolloutText(r: ReleaseImpactResponse["releases"][number]): string {
-  if (!r.rollout.length) return "—";
+  if (!r.rollout.length) return r.auto ? "Play % likha nahi" : "—";
   const parts = r.rollout.map((x) => (x.percent == null ? "pehla % maloom nahi" : `${x.percent} %`));
   if (r.rollout.length > 1) return `${parts[0]} → ${parts[parts.length - 1]} (${day(r.rollout[r.rollout.length - 1].at)})`;
   return `${parts[0]}${r.comparison === "staged" ? " staged" : ""}`;
