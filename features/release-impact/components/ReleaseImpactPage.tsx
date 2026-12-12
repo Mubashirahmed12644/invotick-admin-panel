@@ -38,6 +38,7 @@ import AdsSdkSection from "./AdsSdkSection";
 import FeatureSection from "./FeatureSection";
 import LedgersSection from "./LedgersSection";
 import OnboardingArmsSection from "./OnboardingArmsSection";
+import PaywallDesignSection from "./PaywallDesignSection";
 import SplashGuideSection from "./SplashGuideSection";
 import SplashTestsSection from "./SplashTestsSection";
 import SplashInstantSection from "./SplashInstantSection";
@@ -228,6 +229,7 @@ export default function ReleaseImpactPage() {
             <SplashTestsSection range={range} onFail={onFail} />
             <FeatureSection section="receipts" range={range} onFail={onFail} />
             <FeatureSection section="itemsRemarks" range={range} onFail={onFail} />
+            <PaywallDesignSection range={range} onFail={onFail} />
             {data && <OtherSections />}
 
             <Fold hint="poore page ke liye">

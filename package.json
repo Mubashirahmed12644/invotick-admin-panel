@@ -13,7 +13,8 @@
     "check:ab-tests": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/ab-tests-words-check.mjs",
     "check:ab-tests-page": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/ab-tests-page-check.mjs",
     "check:price-reasons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/price-reasons-words-check.mjs",
-    "check:release-impact": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/release-impact-words-check.mjs"
+    "check:release-impact": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/release-impact-words-check.mjs",
+    "check:paywall-design": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/paywall-design-words-check.mjs"
   },
   "dependencies": {
     "@sparticuz/chromium": "^148.0.0",
