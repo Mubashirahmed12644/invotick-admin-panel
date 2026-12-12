@@ -30,6 +30,7 @@ import type {
   ContactPage,
   SyncHealthOccurrence,
   BillingHealthSummary,
+  PaywallPriceReasons,
   SyncHealthSignature,
   SyncHealthTrace,
   SyncHealthTraceLine,
@@ -720,6 +721,18 @@ export const api = {
     return apiRequest<BillingHealthSummary>(
       `/v1/webpanel/billing-health/summary?sharingThreshold=${sharingThreshold}&includeTest=${includeTest}`,
     );
+  },
+
+  /**
+   * Why the paywall showed no price (decision 0270), by reason and by country. Bare `YYYY-MM-DD` days (UTC), at most 92.
+   * Omitted: the 30 days to today.
+   */
+  getPaywallPriceReasons(from?: string, to?: string) {
+    const params = new URLSearchParams();
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    const query = params.toString();
+    return apiRequest<PaywallPriceReasons>(`/v1/webpanel/billing-health/price-reasons${query ? `?${query}` : ""}`);
   },
 
   /**

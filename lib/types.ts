@@ -1304,6 +1304,42 @@ export interface ContactPage {
  * product warns them. The two mismatch counts are the app and the server disagreeing about who has
  * premium, which neither side can see alone.
  */
+/**
+ * Why the paywall showed no price (decision 0270): paywall views with a plan unpriced as the paywall opened, by the app's
+ * own reason and by country, each with its numerator and denominator. The backend sends codes and counts; the sentences
+ * are written in `features/billing-health/priceReasonWords.ts`.
+ */
+export interface PaywallPriceReasons {
+  from: string;
+  to: string;
+  views: {
+    /** Every paywall view of the range. */
+    all: number;
+    /** Views that carry `plans`: the denominator of the headline. */
+    reported: number;
+    /** Reported views with at least one plan unpriced. */
+    noPrice: number;
+    noPriceWithReason: number;
+    noPriceReasonNotRecorded: number;
+  };
+  /** noPrice / reported, in percent; null when nothing reported its plans. */
+  noPriceSharePercent: number | null;
+  phonesAll: number;
+  phonesWithNoPrice: number;
+  byReason: { reason: string; views: number; sharePercent: number | null; phones: number }[];
+  byCountry: {
+    country: string;
+    reported: number;
+    noPrice: number;
+    sharePercent: number | null;
+    byReason: Record<string, number>;
+    enoughData: boolean;
+  }[];
+  minViews: number;
+  truncated: boolean;
+  note: string;
+}
+
 export interface BillingHealthSummary {
   activeEntitlements: number;
   premiumEnabledInApp: number;

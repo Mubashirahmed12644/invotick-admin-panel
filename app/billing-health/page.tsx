@@ -9,6 +9,7 @@ import Sidebar from "@/components/Sidebar";
 import { api, getErrorMessage, isUnauthorizedError } from "@/lib/api";
 import { clearAccessToken } from "@/lib/auth";
 import type { BillingHealthSummary } from "@/lib/types";
+import PaywallPriceReasonsCard from "@/features/billing-health/PaywallPriceReasons";
 import { useRouter } from "next/navigation";
 
 /**
@@ -54,6 +55,17 @@ export default function BillingHealthPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** True when the error was an expired sign-in and the page is already on its way to the login. */
+  const onUnauthorized = useCallback(
+    (err: unknown) => {
+      if (!isUnauthorizedError(err)) return false;
+      clearAccessToken({ sessionExpired: true });
+      router.replace("/login");
+      return true;
+    },
+    [router],
+  );
 
   return (
     <main className="app-shell">
@@ -152,6 +164,8 @@ export default function BillingHealthPage() {
               )}
             </>
           )}
+
+          <PaywallPriceReasonsCard onUnauthorized={onUnauthorized} />
         </section>
       </div>
     </main>
