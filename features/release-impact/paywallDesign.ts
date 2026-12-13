@@ -1,7 +1,7 @@
 import type { RowStatus, Unavailable } from "./types";
 
 /**
- * "Paywall: v1 vs v2" (decision 0270, registry 179): the backend's answer of
+ * "Paywall: v1 vs v2" (decision 0272, registry 179): the backend's answer of
  * `GET /v1/webpanel/release-impact/paywall-design` and every sentence the owner reads about it. The backend sends codes and
  * numbers only; the words are written here (Roman Urdu, short). Units are PHONES, never rows.
  */

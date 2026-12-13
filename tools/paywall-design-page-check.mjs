@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The page leg of "Paywall: v1 vs v2"'s data-travel test (decision 0270, 0141 harness): a real Chrome signs in through the
+ * The page leg of "Paywall: v1 vs v2"'s data-travel test (decision 0272, 0141 harness): a real Chrome signs in through the
  * panel's own login page, opens /release-impact, scrolls to the paywall section and checks that what the page prints is what the
  * endpoint answered (the invented numbers: v1 100/40/4 phones, $8.00; v2 100/55/8, $25.00), lazy loading (no request before the
  * section nears the screen), graceful 503 / slow answers, and an older kept answer of another shape. Desktop and 390 px.

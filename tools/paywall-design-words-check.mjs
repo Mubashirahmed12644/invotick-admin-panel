@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks the sentences and number formats of "Paywall: v1 vs v2" (`features/release-impact/paywallDesign.ts`, decision 0270).
+ * Checks the sentences and number formats of "Paywall: v1 vs v2" (`features/release-impact/paywallDesign.ts`, decision 0272).
  * The backend sends codes and numbers; every sentence the owner reads is written in the panel, so a wrong sign, a missing
  * word for an outcome, or a "worse" that does not name the switch would read as a fact.
  *

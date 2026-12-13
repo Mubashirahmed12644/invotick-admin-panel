@@ -32,7 +32,7 @@ import { Icon, StatusPill, cx } from "./shared";
 const ID = "ri-paywall-design";
 
 /**
- * "Paywall: v1 vs v2" (decision 0270; registry 179). A self-contained section that LOADS ONLY WHEN IT SCROLLS INTO VIEW: the
+ * "Paywall: v1 vs v2" (decision 0272; registry 179). A self-contained section that LOADS ONLY WHEN IT SCROLLS INTO VIEW: the
  * page is already heavy (owner, 2026-12-05), so this section asks nothing of the server until somebody is about to see it, has
  * its own loading state, its own timeout and retries ([useSectionRead]), and never touches another section's read.
  */
